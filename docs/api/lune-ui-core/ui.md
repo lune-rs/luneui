@@ -1211,6 +1211,25 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   [`Ui::with_enabled`](ui.md#method.Ui.with_enabled)) the group changes nothing and reports nothing; a disabled option is
   skipped by the arrows.
 
+- <a id="method.Ui.radio_group_with"></a>
+
+  ```rust
+  pub fn radio_group_with(
+      &mut self,
+      key: impl Hash,
+      rect: Rect,
+      choices: &[RadioChoice<'_>],
+      selected: &mut u64,
+      name: &str,
+  ) -> Response
+  ```
+
+  A radio group over [`RadioChoice`](widgets/radio_group.md#struct.RadioChoice)s, as [`Ui::radio_group`](ui.md#method.Ui.radio_group) with a description line under
+  the title of each choice that has one: a row is [`ROW_HEIGHT`](widgets/radio_group.md#constant.ROW_HEIGHT) high, or
+  [`DESCRIBED_ROW_HEIGHT`](widgets/radio_group.md#constant.DESCRIBED_ROW_HEIGHT) when it has a description, and the rows stack from the top left
+  of `rect` (its height is ignored; the group's rect is [`height`](widgets/radio_group.md#fn.height) tall). The selection,
+  keys and disabled handling are those of [`Ui::radio_group`](ui.md#method.Ui.radio_group).
+
 `impl Ui<'_>`
 
 - <a id="method.Ui.ring_gauge"></a>`pub fn ring_gauge(&mut self, key: impl Hash, rect: Rect, opts: &RingGaugeOptions<'_>)`
@@ -1393,6 +1412,28 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
 
 `impl Ui<'_>`
 
+- <a id="method.Ui.split_button"></a>
+
+  ```rust
+  pub fn split_button(
+      &mut self,
+      key: impl Hash,
+      rect: Rect,
+      b: &SplitButton<'_>,
+  ) -> SplitButtonResponse
+  ```
+
+  A split button under `key` in `rect`: the main part and, when `b.menu` is set, the arrow
+  part at the right edge. Two tab stops (the main part, then the arrow), each a
+  `Role::Button` node; the arrow's is `Expanded` while `b.open`. It reports the main part's
+  click in `main_clicked` and the arrow's rect in `menu` (see [`SplitButtonResponse`](widgets/split_button.md#struct.SplitButtonResponse)) and
+  never opens the menu itself. With `b.menu` unset it is exactly [`Ui::icon_button`](ui.md#method.Ui.icon_button) (no
+  label) or [`Ui::button_with`](ui.md#method.Ui.button_with) (a label), under the same ids, so showing the arrow later
+  keeps the main part's focus and animation. A label wider than its part is cut with an
+  ellipsis.
+
+`impl Ui<'_>`
+
 - <a id="method.Ui.split_panes"></a>
 
   ```rust
@@ -1571,6 +1612,25 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   the tab and its rect; the strip opens no menu, the app opens its own with [`Ui::menu`](ui.md#method.Ui.menu)
   there. See the module docs.
 
+- <a id="method.Ui.tab_strip_report"></a>
+
+  ```rust
+  pub fn tab_strip_report(
+      &mut self,
+      key: impl Hash,
+      rect: Rect,
+      tabs: &[Tab<'_>],
+      opts: &TabStripOptions<'_>,
+      extras: &TabStripExtras<'_>,
+  ) -> TabStripReport
+  ```
+
+  [`Self::tab_strip_with`](ui.md#method.Ui.tab_strip_with) with the new-tab button's requests. With [`TabStripExtras::new_menu`](widgets/tab_strip.md#structfield.TabStripExtras.new_menu)
+  set the "+" is a joined split button ([`NEW_ARROW`](widgets/tab_strip.md#constant.NEW_ARROW) wider, the arrow a second tab stop after
+  the "+"): a click on the "+" is `TabEvent::New` and `new_clicked`, an activation of the
+  arrow is `new_menu`, the arrow's rect, and the app opens its menu there (the strip opens
+  none). Without it the button is the plain "+" and the same ids and state as always.
+
 - <a id="method.Ui.tab_strip_with"></a>
 
   ```rust
@@ -1592,6 +1652,9 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   The cued tab's node description adds the string `luneui.tab-strip.attention`. Under the same
   `key` it has the same ids and state as `tab_strip`, so an app may use either from frame to
   frame; with default extras it draws exactly what `tab_strip` does.
+
+  With [`TabStripExtras::new_menu`](widgets/tab_strip.md#structfield.TabStripExtras.new_menu) set the strip shows the arrow, and this method drops its
+  request: use [`Self::tab_strip_report`](ui.md#method.Ui.tab_strip_report) then.
 
 `impl Ui<'_>`
 
@@ -2217,6 +2280,21 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
 
   A glass menu of `rows` at `at` on the popup layer: [`Self::menu_with`](ui.md#method.Ui.menu_with) with no anchor and
   the default name.
+
+- <a id="method.Ui.menu_lines"></a>
+
+  ```rust
+  pub fn menu_lines(
+      &mut self,
+      key: impl Hash,
+      lines: &[MenuLine<'_>],
+      options: &MenuOptions<'_>,
+  ) -> MenuResponse
+  ```
+
+  [`Self::menu_with`](ui.md#method.Ui.menu_with) for [`MenuLine`](widgets/menu.md#enum.MenuLine)s: the same menu, with section labels and items that
+  carry extras (a leading mark) besides the rows. For rows alone it records exactly what
+  `menu_with` does. `picked` is an index into `lines`; a section is never picked.
 
 - <a id="method.Ui.menu_window"></a>`pub fn menu_window(&mut self, key: impl Hash, rows: &[MenuRow<'_>]) -> MenuResponse`
 

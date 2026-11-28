@@ -12,7 +12,9 @@ use lune_ui_core::testing::UiHarness;
 use lune_ui_core::theme::DARK;
 use lune_ui_core::ui::{Response, WidgetId};
 use lune_ui_core::widgets::button::ButtonKind;
-use lune_ui_core::widgets::radio_group::{FOCUS, HOVER, RadioOption, SELECTION};
+use lune_ui_core::widgets::radio_group::{
+    DESCRIBED_ROW_HEIGHT, FOCUS, HOVER, RadioChoice, RadioOption, SELECTION, height,
+};
 
 const WIN: (f32, f32) = (400.0, 300.0);
 /// The group at (20, 40), 200 wide: rows 28 high at y = 40, 68, 96.
@@ -467,4 +469,131 @@ fn pixel_probes_at_scale_two() {
     assert_eq!(row.rect, [40.0, 80.0, 400.0, 56.0]);
     // The label starts 8 px after the circle (its right edge is 44).
     assert!(s.layers[0].texts.iter().any(|t| t.x == 44.0 + 8.0));
+}
+
+/// The description of the middle choice in the described groups below.
+const DESCRIPTION: &str = "Used for the second choice";
+
+/// A group of three choices, the middle one described; `enabled` as given. Its key is 20.
+fn described_frame(h: &mut UiHarness, selected: &mut u64, enabled: [bool; 3]) -> Seen {
+    let mut group = None;
+    let (scene, out) = h.frame(|ui| {
+        let choices = [
+            RadioChoice::new(10, "Alpha").with_enabled(enabled[0]),
+            RadioChoice::new(20, "Beta")
+                .with_description(DESCRIPTION)
+                .with_enabled(enabled[1]),
+            RadioChoice::new(30, "Gamma").with_enabled(enabled[2]),
+        ];
+        group = Some(ui.radio_group_with("g", GROUP, &choices, selected, "Mode"));
+    });
+    Seen {
+        scene,
+        group: group.expect("frame ran"),
+        focused: out.focused,
+        repaint: out.repaint,
+        tree: out.tree,
+    }
+}
+
+#[test]
+fn radio_group_and_radio_group_with_over_from_choices_draw_and_report_the_same() {
+    let options = [
+        RadioOption {
+            key: 10,
+            label: "Alpha",
+            enabled: true,
+        },
+        RadioOption {
+            key: 20,
+            label: "Beta",
+            enabled: false,
+        },
+        RadioOption {
+            key: 30,
+            label: "Gamma",
+            enabled: true,
+        },
+    ];
+    let choices: Vec<RadioChoice<'_>> = options.iter().copied().map(RadioChoice::from).collect();
+    let (mut old, mut new) = (20_u64, 20_u64);
+    let mut h1 = UiHarness::new(WIN);
+    let (scene1, out1) = h1.frame(|ui| {
+        ui.radio_group("g", GROUP, &options, &mut old, "Mode");
+    });
+    let mut h2 = UiHarness::new(WIN);
+    let (scene2, out2) = h2.frame(|ui| {
+        ui.radio_group_with("g", GROUP, &choices, &mut new, "Mode");
+    });
+    assert_eq!(scene1, scene2, "the same scene");
+    assert_eq!(out1.tree, out2.tree, "the same nodes and ids");
+}
+
+#[test]
+fn height_is_the_sum_of_the_row_heights_and_the_group_is_that_tall() {
+    let choices = [
+        RadioChoice::new(1, "Plain"),
+        RadioChoice::new(2, "Described").with_description("A line under the title"),
+        RadioChoice::new(3, "Plain again"),
+    ];
+    assert_eq!(height(&choices), 28.0 + 44.0 + 28.0);
+    assert_eq!(DESCRIBED_ROW_HEIGHT, 44.0);
+    assert_eq!(height(&[]), 0.0);
+    let mut h = UiHarness::new(WIN);
+    let mut sel = 10;
+    let seen = described_frame(&mut h, &mut sel, [true; 3]);
+    assert_eq!(seen.group.rect.h, 28.0 + 44.0 + 28.0);
+}
+
+#[test]
+fn a_click_on_the_description_line_selects_that_choice() {
+    let mut h = UiHarness::new(WIN);
+    let mut sel = 10;
+    described_frame(&mut h, &mut sel, [true; 3]);
+    // The described row starts at y = 68 and its description line is its last 16 px.
+    h.input
+        .pointer_to(120.0, 104.0)
+        .click(PointerButton::Primary);
+    let seen = described_frame(&mut h, &mut sel, [true; 3]);
+    assert_eq!(sel, 20);
+    assert!(seen.group.changed && seen.group.clicked);
+}
+
+#[test]
+fn the_arrows_skip_a_disabled_described_choice() {
+    let mut h = UiHarness::new(WIN);
+    let enabled = [true, false, true];
+    let mut sel = 10;
+    described_frame(&mut h, &mut sel, enabled);
+    press(&mut h, NamedKey::Tab);
+    assert_eq!(
+        described_frame(&mut h, &mut sel, enabled).focused,
+        Some(kid(10))
+    );
+    press(&mut h, NamedKey::ArrowDown);
+    let moved = described_frame(&mut h, &mut sel, enabled);
+    assert_eq!(sel, 30, "the arrow skips the disabled described choice");
+    assert!(moved.group.changed);
+    // Focus follows one frame after the selection, as in `arrow`.
+    let after = described_frame(&mut h, &mut sel, enabled);
+    assert_eq!(after.focused, Some(kid(30)));
+    assert!(!after.group.changed, "changed once");
+}
+
+#[test]
+fn the_described_radio_node_carries_its_description_and_the_others_none() {
+    let mut h = UiHarness::new(WIN);
+    let mut sel = 10;
+    let seen = described_frame(&mut h, &mut sel, [true, true, false]);
+    let beta = seen.tree.get(kid(20)).expect("radio node");
+    assert_eq!(beta.description.as_deref(), Some(DESCRIPTION));
+    assert_eq!(beta.name, "Beta");
+    assert_eq!(
+        seen.tree.get(kid(10)).expect("radio node").description,
+        None
+    );
+    assert_eq!(
+        seen.tree.get(kid(30)).expect("radio node").description,
+        None
+    );
 }

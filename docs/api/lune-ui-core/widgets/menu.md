@@ -62,6 +62,50 @@ Source: `crates/lune-ui-core/src/widgets/menu.rs:61`
 - `impl<'s> PartialEq for MenuItem<'s>`
 - `impl<'s> StructuralPartialEq for MenuItem<'s>`
 
+<a id="struct.MenuItemExtras"></a>
+### Struct `MenuItemExtras`
+
+```rust
+#[non_exhaustive]
+pub struct MenuItemExtras<'s> {
+    pub mark: Option<MenuMark<'s>>,
+}
+```
+
+What a [`MenuLine::Entry`](menu.md#variant.MenuLine.Entry) has besides its [`MenuItem`](menu.md#struct.MenuItem). New per-item fields land here, so
+`MenuItem` itself never changes.
+
+Source: `crates/lune-ui-core/src/widgets/menu.rs:196`
+
+**Fields**
+
+- <a id="structfield.MenuItemExtras.mark"></a>`pub mark: Option<MenuMark<'s>>`
+
+  A leading mark that replaces the item's glyph.
+
+**Methods and associated items**
+
+`impl<'s> MenuItemExtras<'s>`
+
+- <a id="method.MenuItemExtras.new"></a>`pub fn new() -> Self`
+  `#[must_use]`
+
+  No extras: the item draws as a [`MenuRow::Entry`](menu.md#variant.MenuRow.Entry) does.
+
+- <a id="method.MenuItemExtras.with_mark"></a>`pub fn with_mark(self, mark: MenuMark<'s>) -> Self`
+  `#[must_use]`
+
+  The same extras with a leading `mark`.
+
+**Trait implementations**
+
+- `impl<'s> Clone for MenuItemExtras<'s>`
+- `impl<'s> Copy for MenuItemExtras<'s>`
+- `impl<'s> Debug for MenuItemExtras<'s>`
+- `impl<'s> Default for MenuItemExtras<'s>`
+- `impl<'s> PartialEq for MenuItemExtras<'s>`
+- `impl<'s> StructuralPartialEq for MenuItemExtras<'s>`
+
 <a id="struct.MenuLayout"></a>
 ### Struct `MenuLayout`
 
@@ -74,7 +118,7 @@ pub struct MenuLayout {
 
 Where a menu's panel and rows are.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:187`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:324`
 
 **Fields**
 
@@ -91,6 +135,73 @@ Source: `crates/lune-ui-core/src/widgets/menu.rs:187`
 - `impl PartialEq for MenuLayout`
 - `impl StructuralPartialEq for MenuLayout`
 
+<a id="struct.MenuMark"></a>
+### Struct `MenuMark`
+
+```rust
+#[non_exhaustive]
+pub struct MenuMark<'s> {
+    pub fill: Option<Rgba>,
+    pub letter: &'s str,
+    pub ink: Option<Rgba>,
+}
+```
+
+The leading mark of a menu item: a rounded square of colour with an optional letter, drawn
+in the item's icon slot in place of its glyph. A filled mark is a swatch (a profile's
+colour); an empty one is a dashed outline (no colour chosen). Build it with [`Self::swatch`](menu.md#method.MenuMark.swatch)
+or [`Self::empty`](menu.md#method.MenuMark.empty).
+
+Source: `crates/lune-ui-core/src/widgets/menu.rs:145`
+
+**Fields**
+
+- <a id="structfield.MenuMark.fill"></a>`pub fill: Option<Rgba>`
+
+  The square's fill; `None` draws the dashed outline instead. A disabled item draws the
+  outline whatever this is.
+
+- <a id="structfield.MenuMark.letter"></a>`pub letter: &'s str`
+
+  A short text centred in the square; empty draws none.
+
+- <a id="structfield.MenuMark.ink"></a>`pub ink: Option<Rgba>`
+
+  The letter's colour on a filled mark; `None` is `Theme::on_accent`. An outlined mark
+  draws its letter in the menu's tertiary text colour and ignores this.
+
+**Methods and associated items**
+
+`impl<'s> MenuMark<'s>`
+
+- <a id="method.MenuMark.empty"></a>`pub fn empty() -> Self`
+  `#[must_use]`
+
+  A dashed outline with no fill and no letter.
+
+- <a id="method.MenuMark.swatch"></a>`pub fn swatch(fill: Rgba) -> Self`
+  `#[must_use]`
+
+  A square filled with `fill`, with no letter.
+
+- <a id="method.MenuMark.with_ink"></a>`pub fn with_ink(self, ink: Rgba) -> Self`
+  `#[must_use]`
+
+  The same mark with its letter in `ink` (on a filled mark).
+
+- <a id="method.MenuMark.with_letter"></a>`pub fn with_letter(self, letter: &'s str) -> Self`
+  `#[must_use]`
+
+  The same mark with `letter` centred in it.
+
+**Trait implementations**
+
+- `impl<'s> Clone for MenuMark<'s>`
+- `impl<'s> Copy for MenuMark<'s>`
+- `impl<'s> Debug for MenuMark<'s>`
+- `impl<'s> PartialEq for MenuMark<'s>`
+- `impl<'s> StructuralPartialEq for MenuMark<'s>`
+
 <a id="struct.MenuOptions"></a>
 ### Struct `MenuOptions`
 
@@ -104,7 +215,7 @@ pub struct MenuOptions<'s> {
 
 What [`Ui::menu_with`](../ui.md#method.Ui.menu_with) needs besides its rows.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:177`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:314`
 
 **Fields**
 
@@ -138,13 +249,13 @@ pub struct MenuResponse {
 
 What a menu frame reports.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:482`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:746`
 
 **Fields**
 
 - <a id="structfield.MenuResponse.picked"></a>`pub picked: Option<usize>`
 
-  The index in `rows` of the item picked this frame.
+  The index in `rows` (or `lines`) of the item picked this frame.
 
 - <a id="structfield.MenuResponse.dismissed"></a>`pub dismissed: bool`
 
@@ -172,7 +283,7 @@ pub struct RowLook {
 
 How one row is drawn this frame; the default draws it at rest.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:154`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:291`
 
 **Fields**
 
@@ -224,6 +335,48 @@ Source: `crates/lune-ui-core/src/widgets/menu.rs:21`
 - `impl<'s, H: PartialEq> PartialEq for MenuEntry<'s, H>`
 - `impl<'s, H> StructuralPartialEq for MenuEntry<'s, H>`
 
+<a id="enum.MenuLine"></a>
+### Enum `MenuLine`
+
+```rust
+#[non_exhaustive]
+pub enum MenuLine<'s> {
+    Row(MenuRow<'s>),
+    Entry(MenuItem<'s>, MenuItemExtras<'s>),
+    Section(&'s str),
+}
+```
+
+One line of a menu drawn by [`Ui::menu_lines`](../ui.md#method.Ui.menu_lines): every [`MenuRow`](menu.md#enum.MenuRow), an item with extras, or a
+section label. `picked` is an index into the lines.
+
+Source: `crates/lune-ui-core/src/widgets/menu.rs:220`
+
+**Variants**
+
+- <a id="variant.MenuLine.Row"></a>`Row(MenuRow<'s>)`
+
+  A row as [`Ui::menu_with`](../ui.md#method.Ui.menu_with) draws it.
+
+- <a id="variant.MenuLine.Entry"></a>`Entry(MenuItem<'s>, MenuItemExtras<'s>)`
+
+  An item with its extras: it behaves as [`MenuRow::Entry`](menu.md#variant.MenuRow.Entry) does for keys, highlight and
+  pick.
+
+- <a id="variant.MenuLine.Section"></a>`Section(&'s str)`
+
+  A one-line label over the rows under it, drawn as given ([`SECTION`](menu.md#constant.SECTION) high): never lit,
+  picked or focused, skipped by the keys, read as text.
+
+**Trait implementations**
+
+- `impl<'s> Clone for MenuLine<'s>`
+- `impl<'s> Copy for MenuLine<'s>`
+- `impl<'s> Debug for MenuLine<'s>`
+- `impl<'s> From<MenuRow<'s>> for MenuLine<'s>`
+- `impl<'s> PartialEq for MenuLine<'s>`
+- `impl<'s> StructuralPartialEq for MenuLine<'s>`
+
 <a id="enum.MenuPlace"></a>
 ### Enum `MenuPlace`
 
@@ -236,7 +389,7 @@ pub enum MenuPlace {
 
 Where a menu opens.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:163`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:300`
 
 **Variants**
 
@@ -339,7 +492,7 @@ saturate 1.8), black 45 % over grey 165 @ 30 %, radius 9, inset 1 px ring, 6 px 
 28 px rows with radius 4, 12 px labels, 14 px icon slot, 11 px hints. `interactive` is off
 while the menu fades out.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:422`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:686`
 
 <a id="fn.menu_close_anim"></a>
 ### Function `menu_close_anim`
@@ -366,7 +519,7 @@ pub fn menu_layout<H: Copy + PartialEq>(
 Sizes a menu of `rows` and places it at `at`, kept inside the window (flipped above `at` near
 the bottom edge).
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:206`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:351`
 
 <a id="fn.menu_layout_at"></a>
 ### Function `menu_layout_at`
@@ -381,7 +534,22 @@ pub fn menu_layout_at<H: Copy + PartialEq>(
 
 Sizes a menu of `rows` and places it through [`place`](popover.md#fn.place) as `at` says, kept inside the window.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:262`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:427`
+
+<a id="fn.menu_lines_size"></a>
+### Function `menu_lines_size`
+
+```rust
+pub fn menu_lines_size<H: Copy + PartialEq>(
+    p: &mut Painter<'_, H>,
+    lines: &[MenuLine<'_>],
+) -> (f32, f32)
+```
+
+The size of a menu of `lines`, as [`menu_size`](menu.md#fn.menu_size) gives for rows: a section label widens the
+menu to `2 * 6 + 8 + text + 8`. [`Ui::menu_lines`](../ui.md#method.Ui.menu_lines) places a panel of this size.
+
+Source: `crates/lune-ui-core/src/widgets/menu.rs:368`
 
 <a id="fn.menu_open_anim"></a>
 ### Function `menu_open_anim`
@@ -409,7 +577,7 @@ pub fn menu_paint<H: Copy + PartialEq>(
 Draws the glass panel and its rows, untransformed and without hit regions. `looks[i]` is row
 `i`'s look (a missing entry is the look at rest).
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:408`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:673`
 
 <a id="fn.menu_size"></a>
 ### Function `menu_size`
@@ -422,7 +590,7 @@ The size of a menu of `rows`: 190 wide at least, widened to the longest row, and
 rows and the padding. [`menu_layout_at`](menu.md#fn.menu_layout_at) places a panel of this size; a menu in its own window
 ([`Ui::menu_window`](../ui.md#method.Ui.menu_window)) is the window's size.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:217`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:362`
 
 ## Constants
 
@@ -435,7 +603,7 @@ pub const CLOSE: Motion;
 
 Close: dismiss, instant (the moved 120 ms), ease-in; Reduced fades opacity only.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:470`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:734`
 
 <a id="constant.HEADER"></a>
 ### Constant `HEADER`
@@ -446,7 +614,7 @@ pub const HEADER: f32 = 48.0;
 
 A header row's height: 6 px of padding around a 20 px and a 16 px line.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:144`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:281`
 
 <a id="constant.HOVER"></a>
 ### Constant `HOVER`
@@ -457,7 +625,29 @@ pub const HOVER: Motion;
 
 A row's fill as the pointer enters and leaves it; a key moves the highlight at once.
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:478`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:742`
+
+<a id="constant.MARK"></a>
+### Constant `MARK`
+
+```rust
+pub const MARK: f32 = 16.0;
+```
+
+The side of an item's leading mark, centred on the icon slot.
+
+Source: `crates/lune-ui-core/src/widgets/menu.rs:277`
+
+<a id="constant.MARK_RADIUS"></a>
+### Constant `MARK_RADIUS`
+
+```rust
+pub const MARK_RADIUS: f32 = 4.0;
+```
+
+The corner radius of a leading mark.
+
+Source: `crates/lune-ui-core/src/widgets/menu.rs:279`
 
 <a id="constant.MENU_IN"></a>
 ### Constant `MENU_IN`
@@ -489,5 +679,16 @@ pub const OPEN: Motion;
 
 Open: pop, fast, cubic-out; Reduced fades opacity only, still at Fast (menu.md's override).
 
-Source: `crates/lune-ui-core/src/widgets/menu.rs:462`
+Source: `crates/lune-ui-core/src/widgets/menu.rs:726`
+
+<a id="constant.SECTION"></a>
+### Constant `SECTION`
+
+```rust
+pub const SECTION: f32 = 24.0;
+```
+
+A section label's height.
+
+Source: `crates/lune-ui-core/src/widgets/menu.rs:275`
 

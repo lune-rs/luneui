@@ -8,7 +8,9 @@ use lune_ui::motion::MotionTier;
 use lune_ui::paint::Rect;
 use lune_ui::ui::{Ui, WidgetId};
 use lune_ui::widgets::button::{ButtonKind, button_width};
-use lune_ui::widgets::menu::{MenuItem, MenuOptions, MenuPlace, MenuRow};
+use lune_ui::widgets::menu::{
+    MenuItem, MenuItemExtras, MenuLine, MenuMark, MenuOptions, MenuPlace, MenuRow,
+};
 use lune_ui::widgets::popover::{PlaceAlign, Side};
 use lune_ui::widgets::tone::Tone;
 
@@ -106,6 +108,55 @@ const VARIANTS: [MenuRow<'static>; 8] = [
         chevron: false,
     }),
 ];
+
+/// An item, a separator, a section label and the profile list: swatch marks with letters, an
+/// empty mark, and a disabled swatch (drawn as the empty form).
+fn mark_lines() -> [MenuLine<'static>; 8] {
+    let entry = |text, mark: MenuMark<'static>, disabled| {
+        MenuLine::Entry(
+            MenuItem {
+                text,
+                disabled,
+                ..MenuItem::default()
+            },
+            MenuItemExtras::new().with_mark(mark),
+        )
+    };
+    [
+        MenuLine::Row(MenuRow::Item {
+            glyph: Some(icon::ADD),
+            text: "New",
+            shortcut: "Cmd+T",
+        }),
+        MenuLine::Row(MenuRow::Separator),
+        MenuLine::Section("OPEN IN"),
+        entry(
+            "Work",
+            MenuMark::swatch([0x3B, 0x82, 0xF6, 0xFF]).with_letter("W"),
+            false,
+        ),
+        entry(
+            "Personal",
+            MenuMark::swatch([0x22, 0xA5, 0x5E, 0xFF]).with_letter("P"),
+            false,
+        ),
+        entry(
+            "Staging",
+            MenuMark::swatch([0xE0, 0x8A, 0x1E, 0xFF]).with_letter("S"),
+            false,
+        ),
+        entry("Default", MenuMark::empty().with_letter("D"), false),
+        entry(
+            "Archive",
+            MenuMark::swatch([0x8B, 0x5C, 0xF6, 0xFF]).with_letter("A"),
+            true,
+        ),
+    ]
+}
+
+fn marks() -> Box<dyn PageState> {
+    Box::new(Marks { closed: false })
+}
 
 fn live() -> Box<dyn PageState> {
     Box::new(Live {
@@ -287,6 +338,32 @@ impl PageState for Pinned {
     }
 }
 
+/// `mark_lines` in a menu that stays open under a button.
+struct Marks {
+    /// A press outside or a pick closed it: a menu kept open eats every press outside.
+    closed: bool,
+}
+
+impl PageState for Marks {
+    fn draw(&mut self, ui: &mut Ui<'_>, stage: &Stage) {
+        let card = card(ui, stage, "Menu");
+        let (x, y) = (card.x + 24.0, card.y + 24.0);
+        heading(ui, "MENU", x, y);
+        let w = button_width(ui.painter(), "New tab");
+        let r = ui.button(
+            "actions",
+            Rect::new(x, y + 20.0, w, 32.0),
+            "New tab",
+            ButtonKind::Secondary,
+        );
+        let anchor_id = Some(ui.id("actions"));
+        if !self.closed {
+            let m = ui.menu_lines("menu", &mark_lines(), &options_below(r.rect, anchor_id));
+            self.closed = m.picked.is_some() || m.dismissed;
+        }
+    }
+}
+
 /// A menu that stays open on a button, near the window's bottom edge when `low`, where it has no
 /// room below and flips above.
 struct Anchored {
@@ -414,6 +491,17 @@ const SCENES: &[UiScene] = &[
             },
         ],
         capture_ms: 900,
+        expect: Expect::Settled,
+    },
+    // Section label and leading marks: swatches with letters, the dashed empty mark and a
+    // disabled one.
+    UiScene {
+        id: "menu-sections-marks",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: marks,
+        script: &[],
+        capture_ms: 400,
         expect: Expect::Settled,
     },
     UiScene {

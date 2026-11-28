@@ -193,7 +193,7 @@ impl ButtonLook {
 
 /// What a button shows in its rect.
 #[derive(Clone, Copy)]
-enum Content<'a> {
+pub(super) enum Content<'a> {
     Label {
         text: &'a str,
         icon: Option<&'a str>,
@@ -289,7 +289,7 @@ fn paint_badge<H: Copy + PartialEq>(p: &mut Painter<'_, H>, r: Rect, text: &str)
     }
 }
 
-fn paint_content<H: Copy + PartialEq>(
+pub(super) fn paint_content<H: Copy + PartialEq>(
     p: &mut Painter<'_, H>,
     r: Rect,
     radius: f32,
@@ -540,7 +540,7 @@ impl Ui<'_> {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn button_inner_colored(
+    pub(super) fn button_inner_colored(
         &mut self,
         key: impl Hash,
         rect: Rect,

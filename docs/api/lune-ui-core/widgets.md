@@ -66,6 +66,7 @@ Source: `crates/lune-ui-core/src/widgets/mod.rs:1`
 - [`slider`](widgets/slider.md) - A horizontal value slider (`widget.slider`): a 4 px track, an accent fill up to the value and a 12 px knob (14 hovered) whose centre sits at the value's position.
 - [`sparkline`](widgets/sparkline.md) - The sparkline (`data.sparkline`, D436): a history graph with no axes, in an inset rounded frame.
 - [`spinner`](widgets/spinner.md) - A turning busy indicator (`widget.spinner`): the sync glyph rotating about its centre, one revolution per 1200 ms while busy (D117).
+- [`split_button`](widgets/split_button.md) - Split button (`widget.split-button`): a button with a second small part at its right edge that asks for a menu, as a profile picker's "+" with an arrow or a commit button with its options.
 - [`split_panes`](widgets/split_panes.md) - Resizable split panes (`layout.split-panes`, D150): two panes in a rect with a draggable, keyboard-operable strip between them.
 - [`star_rating`](widgets/star_rating.md) - A row of stars that sets a whole-number value (`widget.star-rating`, D120): `max` star buttons (default [`MAX`](widgets/star_rating.md#constant.MAX)), the first `value` of them filled in the warning t...
 - [`stat`](widgets/stat.md) - A label and a value that tweens when the number changes (`data.stat`, D126).

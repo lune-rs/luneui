@@ -45,7 +45,13 @@ fn menu_offences(path: &str, text: &str) -> Vec<String> {
     offences(
         path,
         text,
-        &[".menu(", ".menu_with(", "menu_window(", "menu_window_in("],
+        &[
+            ".menu(",
+            ".menu_with(",
+            ".menu_lines(",
+            "menu_window(",
+            "menu_window_in(",
+        ],
     )
 }
 
@@ -115,8 +121,8 @@ fn the_layer_rule_sees_a_bad_line_and_skips_a_comment() {
 
 #[test]
 fn the_menu_rule_sees_a_bad_line_and_skips_a_comment_and_menu_rs() {
-    let bad = "ui.menu(\"k\", &rows, at);\nui.menu_with(k);\nlet r = ui.menu_window(k, &rows);\nui.menu_window_in(k);\n";
-    assert_eq!(menu_offences("widgets/tab_strip.rs", bad).len(), 4);
+    let bad = "ui.menu(\"k\", &rows, at);\nui.menu_with(k);\nui.menu_lines(k, &lines, o);\nlet r = ui.menu_window(k, &rows);\nui.menu_window_in(k);\n";
+    assert_eq!(menu_offences("widgets/tab_strip.rs", bad).len(), 5);
     let commented = "// ui.menu(k, &rows, at) is the app's\nlet r = row.menu_label; // .menu(\n";
     assert!(menu_offences("widgets/tab_strip.rs", commented).is_empty());
     assert!(menu_offences("src/widgets/menu.rs", bad).is_empty());

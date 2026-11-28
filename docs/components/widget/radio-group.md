@@ -36,6 +36,7 @@ Conflicts: none on the values drawn. Lunegit leaves the inner dot to Fluent's wh
 - Selected: fill `accent` [L src/Lunegit.Desktop/Themes/DarkTheme.axaml:191-196], [R crates/lune-ui-core/src/theme.rs:64]; 6 px dot in `on_accent` [W docs/ui/components.md:337].
 - Row min height 28; label 13 `--text-secondary`; gap 8 [W docs/ui/components.md:338]. The circle sits 8 px in from the row's left edge (the row's hover fill, radius 4, has to clear it) and the label is cut with an ellipsis 8 px before the right edge [derived: D120].
 - Vertical only [W docs/ui/components.md:336].
+- Described row (`RadioChoice::with_description`, D450): the circle and the title sit in the top 28 px as above; a description line (16 px, `font_s`, `fg_tertiary`) sits under the title at the title's x, elided to the row. The row is 44 px high and its hover fill covers both lines. A row without a description is 28 px. `radio_group::height` gives a group's height.
 
 ### States
 
@@ -83,6 +84,7 @@ None: option labels are app data.
 ### Gallery scenes
 
 - `radio-group-states`: unselected, selected, one row hovered, selected row focus-visible, disabled group; settled.
+- `radio-group-described`: three choices, the first and last with a description line, the last disabled; settled (D450).
 - `radio-select-mid`: unselected → selected, t = 90 ms (half of `fast`).
 - `radio-hover-mid`: row rest → hover, t = 60 ms (half of `instant`).
 - `radio-focus-mid`: focus-visible on, t = 90 ms (half of `fast`).
@@ -104,7 +106,7 @@ None: option labels are app data.
 
 - Milestone: M6
 - Depends on: core.focus, core.ui, infra.accessibility, motion.transitions
-- Done (D47, M11): tests `crates/lune-ui-core/tests/widget_radio_group.rs::the_arrows_wrap_both_ways, crates/lune-ui-core/tests/widget_radio_group.rs::tab_enters_once_on_the_selected_option_and_leaves_once, crates/lune-ui-core/tests/widget_radio_group.rs::a_disabled_group_changes_nothing_and_reports_nothing, crates/lune-ui-core/tests/widget_radio_group.rs::pixel_probes_at_scale_two, crates/lune-ui-core/tests/widget_radio_group.rs::the_fill_rises_monotonically_and_settles_within_180_ms_and_a_frame, crates/lune-ui-core/tests/widget_radio_group.rs::the_nodes_are_a_radio_group_over_radios_and_checked_follows_the_selection`; page `radio-group`; unverified here: none.
+- Done (D47, M11): tests `crates/lune-ui-core/tests/widget_radio_group.rs::the_arrows_wrap_both_ways, crates/lune-ui-core/tests/widget_radio_group.rs::tab_enters_once_on_the_selected_option_and_leaves_once, crates/lune-ui-core/tests/widget_radio_group.rs::a_disabled_group_changes_nothing_and_reports_nothing, crates/lune-ui-core/tests/widget_radio_group.rs::pixel_probes_at_scale_two, crates/lune-ui-core/tests/widget_radio_group.rs::the_fill_rises_monotonically_and_settles_within_180_ms_and_a_frame, crates/lune-ui-core/tests/widget_radio_group.rs::the_nodes_are_a_radio_group_over_radios_and_checked_follows_the_selection`; page `radio-group`; unverified here: none. Described rows (D450): tests `crates/lune-ui-core/tests/widget_radio_group.rs::radio_group_and_radio_group_with_over_from_choices_draw_and_report_the_same, crates/lune-ui-core/tests/widget_radio_group.rs::height_is_the_sum_of_the_row_heights_and_the_group_is_that_tall, crates/lune-ui-core/tests/widget_radio_group.rs::a_click_on_the_description_line_selects_that_choice, crates/lune-ui-core/tests/widget_radio_group.rs::the_arrows_skip_a_disabled_described_choice, crates/lune-ui-core/tests/widget_radio_group.rs::the_described_radio_node_carries_its_description_and_the_others_none`; `crates/lune-ui-core/tests/c4.rs` `m10` draws one; scene `radio-group-described`.
 
 ## Open questions
 

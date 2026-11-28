@@ -17,6 +17,72 @@ Source: `crates/lune-ui-core/src/widgets/radio_group.rs:1`
 
 ## Structs
 
+<a id="struct.RadioChoice"></a>
+### Struct `RadioChoice`
+
+```rust
+#[non_exhaustive]
+pub struct RadioChoice<'a> {
+    pub key: u64,
+    pub label: &'a str,
+    pub description: &'a str,
+    pub enabled: bool,
+}
+```
+
+One choice of a group, with an optional description line under its title. A struct of its own
+rather than a field on [`RadioOption`](radio_group.md#struct.RadioOption), which is built by literal: a field would break its
+callers (D10). `From<RadioOption>` converts.
+
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:60`
+
+**Fields**
+
+- <a id="structfield.RadioChoice.key"></a>`pub key: u64`
+
+  The value `selected` holds when this choice is chosen.
+
+- <a id="structfield.RadioChoice.label"></a>`pub label: &'a str`
+
+  The title, on the row's first line.
+
+- <a id="structfield.RadioChoice.description"></a>`pub description: &'a str`
+
+  A line under the title, in the tertiary text colour; empty for none.
+
+- <a id="structfield.RadioChoice.enabled"></a>`pub enabled: bool`
+
+  Whether the choice can be chosen; a disabled one is skipped by the arrows.
+
+**Methods and associated items**
+
+`impl<'a> RadioChoice<'a>`
+
+- <a id="method.RadioChoice.new"></a>`pub fn new(key: u64, label: &'a str) -> Self`
+  `#[must_use]`
+
+  An enabled choice with no description.
+
+- <a id="method.RadioChoice.with_description"></a>`pub fn with_description(self, description: &'a str) -> Self`
+  `#[must_use]`
+
+  The same choice with `description` under its title.
+
+- <a id="method.RadioChoice.with_enabled"></a>`pub fn with_enabled(self, enabled: bool) -> Self`
+  `#[must_use]`
+
+  The same choice, enabled or not.
+
+**Trait implementations**
+
+- `impl<'a> Clone for RadioChoice<'a>`
+- `impl<'a> Copy for RadioChoice<'a>`
+- `impl<'a> Debug for RadioChoice<'a>`
+- `impl<'a> Eq for RadioChoice<'a>`
+- `impl<'a> From<RadioOption<'a>> for RadioChoice<'a>`
+- `impl<'a> PartialEq for RadioChoice<'a>`
+- `impl<'a> StructuralPartialEq for RadioChoice<'a>`
+
 <a id="struct.RadioLook"></a>
 ### Struct `RadioLook`
 
@@ -32,7 +98,7 @@ pub struct RadioLook {
 
 The continuous look of a radio row. A colour with alpha 0 draws nothing.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:60`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:129`
 
 **Fields**
 
@@ -85,7 +151,7 @@ pub struct RadioOption<'a> {
 
 One option of a group. `key` is the value `selected` holds when it is chosen.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:44`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:49`
 
 **Fields**
 
@@ -117,7 +183,7 @@ pub struct RadioState {
 
 What the pointer and keyboard are doing to a radio row.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:52`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:121`
 
 **Fields**
 
@@ -148,7 +214,18 @@ pub fn circle_rect(r: Rect) -> Rect
 
 The circle of the row `r`: 16 by 16, [`PAD`](radio_group.md#constant.PAD) from the left edge, centred vertically.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:103`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:172`
+
+<a id="fn.height"></a>
+### Function `height`
+
+```rust
+pub fn height(choices: &[RadioChoice<'_>]) -> f32
+```
+
+The height of a group of `choices` stacked with no gap: the sum of their row heights.
+
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:115`
 
 <a id="fn.paint"></a>
 ### Function `paint`
@@ -159,7 +236,7 @@ pub fn paint<H: Copy + PartialEq>(p: &mut Painter<'_, H>, r: Rect, text: &str, l
 
 Draws one row in `r` with `look`; the label is cut with an ellipsis to fit.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:108`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:177`
 
 ## Constants
 
@@ -172,7 +249,29 @@ pub const CIRCLE: f32 = 16.0;
 
 The circle's diameter.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:32`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:33`
+
+<a id="constant.DESCRIBED_ROW_HEIGHT"></a>
+### Constant `DESCRIBED_ROW_HEIGHT`
+
+```rust
+pub const DESCRIBED_ROW_HEIGHT: f32 = 44f32;
+```
+
+A row with a description: its title's row and the description line under it.
+
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:45`
+
+<a id="constant.DESCRIPTION_LINE"></a>
+### Constant `DESCRIPTION_LINE`
+
+```rust
+pub const DESCRIPTION_LINE: f32 = 16.0;
+```
+
+The description line under a described row's title.
+
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:43`
 
 <a id="constant.DOT"></a>
 ### Constant `DOT`
@@ -183,7 +282,7 @@ pub const DOT: f32 = 6.0;
 
 The dot's diameter.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:34`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:35`
 
 <a id="constant.FOCUS"></a>
 ### Constant `FOCUS`
@@ -194,7 +293,7 @@ pub const FOCUS: Motion;
 
 Focus ring opacity.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:27`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:28`
 
 <a id="constant.GAP"></a>
 ### Constant `GAP`
@@ -205,7 +304,7 @@ pub const GAP: f32 = 8.0;
 
 Space between the circle and the label.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:38`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:39`
 
 <a id="constant.HOVER"></a>
 ### Constant `HOVER`
@@ -216,7 +315,7 @@ pub const HOVER: Motion;
 
 The row's fill on hover.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:25`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:26`
 
 <a id="constant.PAD"></a>
 ### Constant `PAD`
@@ -227,7 +326,7 @@ pub const PAD: f32 = 8.0;
 
 Space between the row's left edge and the circle (and its right edge and the label's end).
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:36`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:37`
 
 <a id="constant.ROW_HEIGHT"></a>
 ### Constant `ROW_HEIGHT`
@@ -238,7 +337,7 @@ pub const ROW_HEIGHT: f32 = 28.0;
 
 A row is at least this high; the group stacks its rows with no gap.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:30`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:31`
 
 <a id="constant.ROW_RADIUS"></a>
 ### Constant `ROW_RADIUS`
@@ -249,7 +348,7 @@ pub const ROW_RADIUS: f32 = 4.0;
 
 The corner radius of the row's hover fill.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:40`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:41`
 
 <a id="constant.SELECTION"></a>
 ### Constant `SELECTION`
@@ -260,5 +359,5 @@ pub const SELECTION: Motion;
 
 Fill, ring and dot between selected and not.
 
-Source: `crates/lune-ui-core/src/widgets/radio_group.rs:23`
+Source: `crates/lune-ui-core/src/widgets/radio_group.rs:24`
 

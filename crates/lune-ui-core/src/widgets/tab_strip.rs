@@ -26,6 +26,7 @@ use super::focus_ring::{self, RingKind};
 use super::progress::{breath_opacity, travel_phase};
 use super::scroll_area::{Bars, Extent, Reveal, ScrollOptions, ScrollView, Target};
 use super::shine;
+use super::split_button::SplitButton;
 use super::tone::Tone;
 use crate::access::{Action, Node, Role, State};
 use crate::chrome::{self, TabSpan};
@@ -53,6 +54,9 @@ pub const CLOSE_GLYPH: f32 = 10.0;
 /// The new-tab button and its glyph.
 pub const NEW_SIZE: f32 = 20.0;
 pub const NEW_GLYPH: f32 = 14.0;
+/// The width of the new-tab button's arrow part, when [`TabStripExtras::new_menu`] is set; the
+/// button is [`NEW_SIZE`] + this wide then, and its chevron is [`CLOSE_GLYPH`] px.
+pub const NEW_ARROW: f32 = 14.0;
 /// The dash of [`BusyCue::Comet`], as a fraction of the contour.
 pub const COMET_FRACTION: f32 = 0.14;
 /// The sweep's two passes, widest first: width and opacity.
@@ -143,6 +147,13 @@ pub struct TabStripExtras<'a> {
     /// title (see the module docs). The active tab shows nothing, and a key that names no tab is
     /// ignored.
     pub attention: &'a [TabKey],
+    /// The new-tab button's arrow: its accessible name. `Some` shows the arrow beside the "+", a
+    /// joined split button; an arrow activation comes back as [`TabStripReport::new_menu`]. `None`
+    /// is the strip's single "+".
+    pub new_menu: Option<&'a str>,
+    /// The menu the arrow asks for is open: the arrow keeps its stronger fill and its node is
+    /// expanded.
+    pub new_menu_open: bool,
 }
 
 impl<'a> TabStripExtras<'a> {
@@ -155,6 +166,20 @@ impl<'a> TabStripExtras<'a> {
     #[must_use]
     pub fn with_attention(mut self, keys: &'a [TabKey]) -> Self {
         self.attention = keys;
+        self
+    }
+
+    /// The new-tab button with an arrow named `name`.
+    #[must_use]
+    pub fn with_new_menu(mut self, name: &'a str) -> Self {
+        self.new_menu = Some(name);
+        self
+    }
+
+    /// The arrow's menu is open or not.
+    #[must_use]
+    pub fn with_new_menu_open(mut self, open: bool) -> Self {
+        self.new_menu_open = open;
         self
     }
 }
@@ -199,6 +224,21 @@ pub struct TabStripResponse {
     /// The tab a secondary click or a show-menu action landed on, and its rect: the app opens its
     /// menu there.
     pub context: Option<(TabKey, Rect)>,
+}
+
+/// What [`Ui::tab_strip_report`] returns: the strip's [`TabStripResponse`] and the new-tab
+/// button's two requests.
+#[derive(Debug, Clone, PartialEq, Default)]
+#[non_exhaustive]
+pub struct TabStripReport {
+    /// What [`Ui::tab_strip_with`] returns.
+    pub response: TabStripResponse,
+    /// The "+" was activated this frame (also in `response.events` as [`TabEvent::New`]).
+    pub new_clicked: bool,
+    /// The arrow's rect when the app should open the new-tab menu: an arrow click, Enter or Space
+    /// on it, Alt+Down on the "+" or the arrow, or an accessibility default action. It pushes no
+    /// [`TabEvent::New`]. Always `None` without [`TabStripExtras::new_menu`].
+    pub new_menu: Option<Rect>,
 }
 
 /// The treatment that runs for `cue` under `tier`: Reduced forces the breath, Off is static.
@@ -430,6 +470,9 @@ impl Ui<'_> {
     /// The cued tab's node description adds the string `luneui.tab-strip.attention`. Under the same
     /// `key` it has the same ids and state as `tab_strip`, so an app may use either from frame to
     /// frame; with default extras it draws exactly what `tab_strip` does.
+    ///
+    /// With [`TabStripExtras::new_menu`] set the strip shows the arrow, and this method drops its
+    /// request: use [`Self::tab_strip_report`] then.
     pub fn tab_strip_with(
         &mut self,
         key: impl Hash,
@@ -438,9 +481,26 @@ impl Ui<'_> {
         opts: &TabStripOptions<'_>,
         extras: &TabStripExtras<'_>,
     ) -> TabStripResponse {
+        self.tab_strip_report(key, rect, tabs, opts, extras)
+            .response
+    }
+
+    /// [`Self::tab_strip_with`] with the new-tab button's requests. With [`TabStripExtras::new_menu`]
+    /// set the "+" is a joined split button ([`NEW_ARROW`] wider, the arrow a second tab stop after
+    /// the "+"): a click on the "+" is `TabEvent::New` and `new_clicked`, an activation of the
+    /// arrow is `new_menu`, the arrow's rect, and the app opens its menu there (the strip opens
+    /// none). Without it the button is the plain "+" and the same ids and state as always.
+    pub fn tab_strip_report(
+        &mut self,
+        key: impl Hash,
+        rect: Rect,
+        tabs: &[Tab<'_>],
+        opts: &TabStripOptions<'_>,
+        extras: &TabStripExtras<'_>,
+    ) -> TabStripReport {
         let id = self.id(&key);
         let mut st = mem::take(self.transient::<StripState>(id));
-        let mut out = TabStripResponse::default();
+        let mut out = TabStripReport::default();
         let mut node = Node::new(id, Role::TabList, opts.name, rect);
         if !self.is_enabled() {
             node.states.insert(State::Disabled);
@@ -461,9 +521,13 @@ impl Ui<'_> {
         opts: &TabStripOptions<'_>,
         extras: &TabStripExtras<'_>,
         st: &mut StripState,
-        out: &mut TabStripResponse,
+        out: &mut TabStripReport,
     ) {
-        let TabStripResponse { events, context } = out;
+        let TabStripReport {
+            response: TabStripResponse { events, context },
+            new_clicked,
+            new_menu,
+        } = out;
         let keys: Vec<TabKey> = tabs.iter().map(|t| t.key).collect();
         // A tab added, closed or moved under a gesture ends it. The machine sees only a count, and
         // only through the owner's own call, which a closed owner never makes.
@@ -501,15 +565,11 @@ impl Ui<'_> {
         // The new-tab button follows the last tab and stops at the right end when the tabs
         // overflow. The viewport is only as wide as the tabs, so the space after them is no
         // region of the strip and a press there reaches whatever the app put under it.
-        let pinned = rect.right() - NEW_MARGIN - NEW_SIZE;
+        let new_w = NEW_SIZE + extras.new_menu.map_or(0.0, |_| NEW_ARROW);
+        let pinned = rect.right() - NEW_MARGIN - new_w;
         let room = f64::from((pinned - rect.x).max(0.0));
         let new_x = (rect.x + extent as f32 + NEW_MARGIN).min(pinned);
-        let new_rect = Rect::new(
-            new_x,
-            rect.y + (rect.h - NEW_SIZE) / 2.0,
-            NEW_SIZE,
-            NEW_SIZE,
-        );
+        let new_rect = Rect::new(new_x, rect.y + (rect.h - NEW_SIZE) / 2.0, new_w, NEW_SIZE);
         let viewport = Rect::new(rect.x, rect.y, extent.min(room) as f32, rect.h);
 
         // A reveal scrolls the slots under a held pointer, so it waits for the gesture to end.
@@ -562,16 +622,26 @@ impl Ui<'_> {
         let clip = Rect::new(viewport.x, viewport.y, room as f32, viewport.h);
         self.paint_outline(clip, opts, drawn);
 
-        let new_button = IconButton {
-            glyph: icon::ADD,
-            glyph_size: NEW_GLYPH,
-            color: Some(self.theme().fg_muted),
-            radius: BUTTON_RADIUS,
-            name: self.tr("luneui.tab-strip.new"),
+        // The "+" is a split button in both modes: with no arrow it is exactly the icon button it
+        // always was, under the same id.
+        let muted = self.theme().fg_muted;
+        let new_button = SplitButton::icon(icon::ADD, self.tr("luneui.tab-strip.new"))
+            .with_glyph_size(NEW_GLYPH)
+            .with_color(muted)
+            .with_radius(BUTTON_RADIUS)
+            .with_arrow_width(NEW_ARROW)
+            .with_arrow_glyph(CLOSE_GLYPH)
+            .with_open(extras.new_menu_open);
+        let new_button = match extras.new_menu {
+            Some(name) => new_button.with_menu(name),
+            None => new_button,
         };
-        if self.icon_button("new", new_rect, &new_button).clicked {
+        let new = self.split_button("new", new_rect, &new_button);
+        if new.main_clicked {
             events.push(TabEvent::New);
+            *new_clicked = true;
         }
+        *new_menu = new.menu;
 
         // No tooltip under a gesture: the pointer crosses the other tabs and rests on them. The
         // pressed tab keeps its call, which is what hides its tooltip until the pointer leaves.

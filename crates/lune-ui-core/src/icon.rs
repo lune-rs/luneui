@@ -26,6 +26,8 @@ pub const STAR_FULL: &str = "\u{eb59}";
 pub const STAR_EMPTY: &str = "\u{ea6a}";
 pub const CLOSE: &str = "\u{ea76}";
 pub const CHEVRON_RIGHT: &str = "\u{eab6}";
+/// `cod-chevron_up`.
+pub const CHEVRON_UP: &str = "\u{eab7}";
 pub const WARNING: &str = "\u{ea6c}";
 pub const ERROR: &str = "\u{ea87}";
 pub const CLEAR_ALL: &str = "\u{eabf}";

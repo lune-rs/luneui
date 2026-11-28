@@ -9,7 +9,7 @@ use lune_ui_core::chrome;
 use lune_ui_core::color::premul;
 use lune_ui_core::drag::{SETTLE, SLIDE};
 
-use lune_ui_core::input::{FrameOutput, Key, NamedKey, PointerButton, Repaint};
+use lune_ui_core::input::{FrameOutput, Key, Modifiers, NamedKey, PointerButton, Repaint};
 use lune_ui_core::motion::{Cadence, MotionTier, Token, conformance};
 use lune_ui_core::paint::{Rect, polyline_length};
 use lune_ui_core::scene::{Scene, StrokeVertex};
@@ -23,7 +23,7 @@ use lune_ui_core::widgets::shine;
 use lune_ui_core::widgets::tab_strip::{
     BRUSH, BusyCue, CONTENT_SWAP, CUE_DOT, CUE_GAP, CUE_POP, CUE_POP_SCALE, FOCUS, GAP, HOVER,
     MAX_WIDTH, MIN_WIDTH, SLIDE as NOTCH_SLIDE, Tab, TabEvent, TabKey, TabStripExtras,
-    TabStripOptions, TabStripResponse,
+    TabStripOptions, TabStripReport, TabStripResponse,
 };
 use lune_ui_core::widgets::tone::Tone;
 
@@ -2629,4 +2629,294 @@ fn tab_strip_and_default_extras_draw_the_same_scene() {
         ui.tab_strip_with("s", STRIP, &tabs, &opts, &TabStripExtras::default());
     });
     assert_eq!(format!("{:?}", a.scene), format!("{scene:?}"));
+}
+
+// The new-tab button's arrow (`TabStripExtras::new_menu`, `Ui::tab_strip_report`).
+
+const ARROW_NAME: &str = "New tab menu";
+
+fn strip_inputs(app: &App) -> (Vec<Tab<'_>>, TabStripOptions<'static>) {
+    let tabs = app
+        .tabs
+        .iter()
+        .map(|t| Tab {
+            key: TabKey(t.0),
+            title: &t.1,
+            closable: t.2,
+            progress: t.3,
+        })
+        .collect();
+    let opts = TabStripOptions {
+        active: app.active.map(TabKey),
+        panel_focused: app.panel_focused,
+        busy: app.busy,
+        busy_tone: app.tone,
+        card: CARD,
+        name: "Sessions",
+        header_tint: None,
+    };
+    (tabs, opts)
+}
+
+fn report_in(ui: &mut Ui<'_>, app: &App, extras: &TabStripExtras<'_>) -> TabStripReport {
+    let (tabs, opts) = strip_inputs(app);
+    ui.with_enabled(app.enabled, |ui| {
+        ui.tab_strip_report("s", STRIP, &tabs, &opts, extras)
+    })
+}
+
+/// The same strip through `tab_strip_with`.
+fn with_in(ui: &mut Ui<'_>, app: &App, extras: &TabStripExtras<'_>) -> TabStripResponse {
+    let (tabs, opts) = strip_inputs(app);
+    ui.with_enabled(app.enabled, |ui| {
+        ui.tab_strip_with("s", STRIP, &tabs, &opts, extras)
+    })
+}
+
+fn with_arrow<'a>() -> TabStripExtras<'a> {
+    TabStripExtras::new().with_new_menu(ARROW_NAME)
+}
+
+fn report_run(
+    h: &mut UiHarness,
+    app: &mut App,
+    extras: &TabStripExtras<'_>,
+) -> (Scene, TabStripReport, FrameOutput) {
+    let mut report = TabStripReport::default();
+    let (scene, out) = h.frame(|ui| report = report_in(ui, app, extras));
+    app.take(&report.response.events);
+    (scene, report, out)
+}
+
+fn named(tree: &SemanticTree, name: &str) -> Node {
+    nodes(tree, Role::Button)
+        .into_iter()
+        .find(|n| n.name == name)
+        .unwrap_or_else(|| panic!("no button {name}"))
+        .clone()
+}
+
+fn centre(r: Rect) -> (f32, f32) {
+    (r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+fn arrow_bench(app: &mut App, extras: &TabStripExtras<'_>) -> UiHarness {
+    let mut h = UiHarness::new(WIN);
+    h.at_ms(0);
+    report_run(&mut h, app, extras);
+    h
+}
+
+#[test]
+fn with_the_arrow_off_tab_strip_report_is_tab_strip_with() {
+    let app = App::of(3, Some(1));
+    let extras = TabStripExtras::new();
+    let (mut old, mut new) = (UiHarness::new(WIN), UiHarness::new(WIN));
+    let (_, out) = old.frame(|ui| {
+        with_in(ui, &app, &extras);
+    });
+    new.frame(|ui| {
+        report_in(ui, &app, &extras);
+    });
+    let (x, y) = centre(new_bounds(&out.tree));
+    for step in 0..3 {
+        if step > 0 {
+            old.input.pointer_to(x, y);
+            new.input.pointer_to(x, y);
+        }
+        if step == 2 {
+            old.input.click(PRIMARY);
+            new.input.click(PRIMARY);
+        }
+        let mut response = TabStripResponse::default();
+        let (so, oo) = old.frame(|ui| response = with_in(ui, &app, &extras));
+        let mut report = TabStripReport::default();
+        let (sn, on) = new.frame(|ui| report = report_in(ui, &app, &extras));
+        assert_eq!(so, sn, "step {step}: scene");
+        assert_eq!(oo.tree, on.tree, "step {step}: nodes");
+        assert_eq!(response, report.response, "step {step}: response");
+        assert_eq!(report.new_menu, None);
+        assert_eq!(
+            report.new_clicked,
+            report.response.events.contains(&TabEvent::New)
+        );
+        if step == 2 {
+            assert_eq!(
+                report.response.events,
+                vec![TabEvent::New],
+                "the click reached"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_click_on_the_plus_with_the_arrow_on_is_new_and_new_clicked() {
+    let mut app = App::of(1, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let plus = named(&tree, "New tab");
+    let (x, y) = centre(plus.bounds);
+    h.input.pointer_to(x, y);
+    report_run(&mut h, &mut app, &extras);
+    h.input.click(PRIMARY);
+    let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r.response.events, vec![TabEvent::New]);
+    assert!(r.new_clicked);
+    assert_eq!(r.new_menu, None);
+}
+
+#[test]
+fn a_click_on_the_arrow_asks_for_the_menu_and_pushes_no_new() {
+    let mut app = App::of(1, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let arrow = named(&tree, ARROW_NAME);
+    let (x, y) = centre(arrow.bounds);
+    h.input.pointer_to(x, y);
+    report_run(&mut h, &mut app, &extras);
+    h.input.click(PRIMARY);
+    let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r.new_menu, Some(arrow.bounds));
+    assert!(r.response.events.is_empty());
+    assert!(!r.new_clicked);
+    let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r.new_menu, None, "once");
+}
+
+#[test]
+fn the_default_action_on_the_arrow_asks_for_the_menu() {
+    let mut app = App::of(1, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let arrow = named(&tree, ARROW_NAME);
+    h.input.access(AccessAction {
+        target: arrow.id,
+        action: Action::Default,
+        value: None,
+    });
+    let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r.new_menu, Some(arrow.bounds));
+    assert!(r.response.events.is_empty());
+}
+
+#[test]
+fn tab_reaches_the_tabs_then_the_plus_then_the_arrow() {
+    let mut app = App::of(2, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let (plus, arrow) = (named(&tree, "New tab").id, named(&tree, ARROW_NAME).id);
+    let tab0 = tab_node(&tree, "t0").id;
+    let mut order = Vec::new();
+    for _ in 0..3 {
+        h.input.key_down(Key::Named(NamedKey::Tab), None);
+        order.push(report_run(&mut h, &mut app, &extras).2.focused);
+    }
+    assert_eq!(order, [Some(tab0), Some(plus), Some(arrow)]);
+}
+
+#[test]
+fn alt_down_on_the_plus_asks_for_the_menu() {
+    let mut app = App::of(1, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    for _ in 0..2 {
+        h.input.key_down(Key::Named(NamedKey::Tab), None);
+        report_run(&mut h, &mut app, &extras);
+    }
+    h.input.set_modifiers(Modifiers {
+        alt: true,
+        ..Modifiers::default()
+    });
+    h.input.key_down(Key::Named(NamedKey::ArrowDown), None);
+    h.input.set_modifiers(Modifiers::default());
+    let (_, r, out) = report_run(&mut h, &mut app, &extras);
+    assert!(r.new_menu.is_some());
+    assert_eq!(out.focused, Some(named(&out.tree, "New tab").id));
+    assert!(r.response.events.is_empty());
+}
+
+#[test]
+fn with_the_arrow_the_button_is_34_wide_and_the_arrow_is_its_right_14() {
+    let mut app = App::of(1, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let (plus, arrow) = (
+        named(&tree, "New tab").bounds,
+        named(&tree, ARROW_NAME).bounds,
+    );
+    assert_eq!((plus.w, plus.h), (20.0, 20.0), "the plus keeps its rect");
+    assert_eq!(plus.x, STRIP.x + MIN_WIDTH + 6.0, "after the last tab");
+    assert_eq!(arrow.x, plus.right());
+    assert_eq!((arrow.w, arrow.h), (14.0, 20.0));
+    assert_eq!(arrow.y, STRIP.y + (STRIP.h - 20.0) / 2.0);
+}
+
+#[test]
+fn on_overflow_the_button_with_the_arrow_ends_6_px_in_and_the_viewport_loses_14() {
+    let mut app = App::of(12, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let (plus, arrow) = (
+        named(&tree, "New tab").bounds,
+        named(&tree, ARROW_NAME).bounds,
+    );
+    assert_eq!(arrow.right(), STRIP.right() - 6.0);
+    assert_eq!(plus.right(), arrow.x);
+    assert_eq!(plus.x, STRIP.right() - 6.0 - 34.0);
+    let area = nodes(&tree, Role::ScrollArea)[0];
+    assert_eq!(area.bounds.right(), VIEW_RIGHT - 14.0);
+}
+
+#[test]
+fn the_arrow_draws_a_10_px_chevron_in_fg_muted_and_keeps_a_fill_while_open() {
+    use lune_ui_core::icon;
+    let mut app = App::of(1, Some(0));
+    for open in [false, true] {
+        let extras = with_arrow().with_new_menu_open(open);
+        let mut h = arrow_bench(&mut app, &extras);
+        report_run(&mut h, &mut app, &extras);
+        h.at_ms(5000);
+        let (scene, _, out) = report_run(&mut h, &mut app, &extras);
+        let want = Spec::plain(
+            icon::CHEVRON_DOWN,
+            icon::glyph(icon::CHEVRON_DOWN, 10.0, DARK.fg_muted).runs[0].1,
+        );
+        let keys: Vec<_> = scene.layers[0].texts.iter().map(|t| t.key.0).collect();
+        assert!(keys.contains(&want.cache_key(1.0)), "open {open}");
+        let arrow = named(&out.tree, ARROW_NAME);
+        assert_eq!(arrow.states.contains(State::Expanded), open);
+        let b = arrow.bounds;
+        let fills = scene.layers[0]
+            .geometry
+            .under
+            .iter()
+            .filter(|s| s.rect == [b.x, b.y, b.w, b.h])
+            .count();
+        assert_eq!(fills > 0, open, "the open arrow's fill");
+    }
+}
+
+#[test]
+fn a_disabled_strip_with_the_arrow_reports_nothing_and_marks_both_buttons() {
+    let mut app = App::of(1, Some(0));
+    app.enabled = false;
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let (plus, arrow) = (named(&tree, "New tab"), named(&tree, ARROW_NAME));
+    for n in [&plus, &arrow] {
+        assert!(n.states.contains(State::Disabled));
+        assert!(!n.states.contains(State::Focusable));
+    }
+    let (x, y) = centre(arrow.bounds);
+    h.input.pointer_to(x, y).click(PRIMARY);
+    let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r, TabStripReport::default());
 }

@@ -3970,11 +3970,12 @@ mod m10 {
     use lune_ui_core::widgets::filter_bar::FilterOptions;
     use lune_ui_core::widgets::message_list::{HEADER_HEIGHT, MessageListOptions, MessageRow};
     use lune_ui_core::widgets::progress::ProgressOptions;
-    use lune_ui_core::widgets::radio_group::RadioOption;
+    use lune_ui_core::widgets::radio_group::{RadioChoice, RadioOption};
     use lune_ui_core::widgets::ring_gauge::{RingGaugeOptions, RingSegment};
     use lune_ui_core::widgets::slider::SliderOptions;
     use lune_ui_core::widgets::sparkline::{SparkStyle, SparklineOptions};
     use lune_ui_core::widgets::spinner::SpinnerOptions;
+    use lune_ui_core::widgets::split_button::SplitButton;
     use lune_ui_core::widgets::tab_strip::{BusyCue, Tab, TabKey, TabStripExtras, TabStripOptions};
     use lune_ui_core::widgets::toast::{ToastExtras, ToastKind, ToastSpec, Toasts};
     use lune_ui_core::widgets::tone::Tone;
@@ -3998,7 +3999,9 @@ mod m10 {
     use lune_ui_core::widgets::icon_rail::RailItem;
     use lune_ui_core::widgets::kanban_board::{BoardOptions, KanbanCard, KanbanColumn};
     use lune_ui_core::widgets::markdown::{MdBlock, MdInline, MdOptions};
-    use lune_ui_core::widgets::menu::{MenuItem, MenuRow};
+    use lune_ui_core::widgets::menu::{
+        MenuItem, MenuItemExtras, MenuLine, MenuMark, MenuOptions, MenuPlace, MenuRow,
+    };
     use lune_ui_core::widgets::nav_bar::{NavAction, NavBar};
     use lune_ui_core::widgets::page::PageOptions;
     use lune_ui_core::widgets::popover::{PlaceAlign, PopoverOptions, Side, Surface};
@@ -4324,6 +4327,19 @@ mod m10 {
             &mut ex.radio,
             "Size",
         );
+        // A described group: the description line is `fg_tertiary`, the disabled row too.
+        ui.radio_group_with(
+            "radio-described",
+            Rect::new(560.0, 320.0, 240.0, 0.0),
+            &[
+                RadioChoice::new(1, "Small").with_description("Fits the narrow layout"),
+                RadioChoice::new(2, "Medium")
+                    .with_description("Fits the wide layout")
+                    .with_enabled(false),
+            ],
+            &mut ex.radio,
+            "Fit",
+        );
         ui.star_rating("stars", (500.0, 60.0), &mut ex.stars, 5, "Rating");
         ui.slider(
             "slider",
@@ -4360,6 +4376,25 @@ mod m10 {
                 header_tint: None,
             },
             &TabStripExtras::new().with_attention(&[TabKey(2)]),
+        );
+        // The same strip with the new-tab arrow, its menu open: the chevron and the open arrow's
+        // fill come from the theme.
+        ui.tab_strip_report(
+            "strip-menu",
+            Rect::new(300.0, 210.0, 400.0, 32.0),
+            &tabs,
+            &TabStripOptions {
+                active: Some(TabKey(1)),
+                panel_focused: true,
+                busy: None,
+                busy_tone: Tone::Neutral,
+                card: Rect::new(300.0, 210.0, 400.0, 80.0),
+                name: "Documents menu",
+                header_tint: None,
+            },
+            &TabStripExtras::new()
+                .with_new_menu("New tab menu")
+                .with_new_menu_open(true),
         );
         // The inbox: its header with the action, an unread row with the attention dot and a read one.
         ui.message_list_header(
@@ -4786,6 +4821,49 @@ mod m10 {
                     },
                 );
             }
+            4 => {
+                // A joined split button with its menu open, and a separate primary one.
+                let joined = SplitButton::icon(icon::ADD, "New")
+                    .with_menu("New menu")
+                    .with_open(true);
+                ui.split_button("split-joined", Rect::new(20.0, 40.0, 28.0, 28.0), &joined);
+                let separate = SplitButton::labelled("Commit")
+                    .with_menu("Commit options")
+                    .with_kind(ButtonKind::Primary)
+                    .with_gap(4.0)
+                    .with_arrow_width(32.0);
+                ui.split_button(
+                    "split-separate",
+                    Rect::new(20.0, 90.0, 140.0, 32.0),
+                    &separate,
+                );
+                // A section label and two marks: the swatch's colour is the app's, the letter and
+                // the outline are the theme's.
+                let swatch = MenuMark::swatch([90, 160, 250, 255]).with_letter("W");
+                let lines = [
+                    MenuLine::Section("OPEN IN"),
+                    MenuLine::Entry(
+                        MenuItem {
+                            text: "Work",
+                            ..MenuItem::default()
+                        },
+                        MenuItemExtras::new().with_mark(swatch),
+                    ),
+                    MenuLine::Entry(
+                        MenuItem {
+                            text: "None",
+                            ..MenuItem::default()
+                        },
+                        MenuItemExtras::new().with_mark(MenuMark::empty().with_letter("?")),
+                    ),
+                ];
+                let place = MenuOptions {
+                    place: MenuPlace::At((400.0, 220.0)),
+                    anchor_id: None,
+                    name: "",
+                };
+                ui.menu_lines("menu-lines", &lines, &place);
+            }
             _ => {
                 let page = PageOptions {
                     title: "Page",
@@ -5132,7 +5210,7 @@ mod m10 {
             ..REST
         });
         // The widgets the controls page does not draw: chrome and menus, content, then overlays.
-        for extras in 1..=3 {
+        for extras in 1..=4 {
             v.push(Setup { extras, ..REST });
         }
         // The caption's close button, the scroll area and its thumb, the stat.

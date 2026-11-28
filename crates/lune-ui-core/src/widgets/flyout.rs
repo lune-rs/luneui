@@ -13,7 +13,7 @@
 use std::hash::Hash;
 
 use super::kv_list::{self, KvMode, KvOptions};
-use super::menu::{MenuRow, PAD, menu_paint_rows, menu_rows, paint_separator};
+use super::menu::{MenuRow, PAD, lines_of, menu_paint_rows, menu_rows, paint_separator};
 use super::popover::{PlaceAlign, PopoverOptions, Side, Surface};
 use super::stat::{self, StatOptions};
 use super::status_dot;
@@ -282,8 +282,9 @@ pub(crate) fn flyout_body(ui: &mut Ui<'_>, rect: Rect, f: &Flyout<'_>) -> Option
         Rect::new(content.x, rows_top, content.w, y - rows_top),
     );
     menu.states.insert(State::Expanded);
-    let frame = ui.node_container(menu, |ui| menu_rows(ui, menu_id, f.rows, &rects));
-    menu_paint_rows(ui.painter(), f.rows, rect, &rects, &frame.looks);
+    let lines = lines_of(f.rows);
+    let frame = ui.node_container(menu, |ui| menu_rows(ui, menu_id, &lines, &rects));
+    menu_paint_rows(ui.painter(), &lines, rect, &rects, &frame.looks);
     frame.picked
 }
 

@@ -16,8 +16,9 @@ use lune_ui_core::theme::DARK;
 use lune_ui_core::ui::{Sense, Ui, WidgetId};
 use lune_ui_core::widgets::button::ButtonKind;
 use lune_ui_core::widgets::menu::{
-    CLOSE, HEADER, HOVER, MenuEntry, MenuItem, MenuLayout, MenuOptions, MenuPlace, MenuResponse,
-    MenuRow, OPEN, menu, menu_close_anim, menu_layout, menu_layout_at, menu_open_anim,
+    CLOSE, HEADER, HOVER, MARK, MARK_RADIUS, MenuEntry, MenuItem, MenuItemExtras, MenuLayout,
+    MenuLine, MenuMark, MenuOptions, MenuPlace, MenuResponse, MenuRow, OPEN, SECTION, menu,
+    menu_close_anim, menu_layout, menu_layout_at, menu_lines_size, menu_open_anim, menu_size,
 };
 use lune_ui_core::widgets::popover::{PlaceAlign, Side};
 use lune_ui_core::widgets::tone::Tone;
@@ -1219,4 +1220,409 @@ fn at_scale_2_the_panel_is_380_wide_with_radius_18_rows_56_high_and_separators_2
         .find(|s| s.rect[3] == 56.0 && s.color[3] > 0.0 && s.rect[2] < panel.rect[2])
         .expect("a lit 56 px row");
     assert_fill(lit, [255, 255, 255, 0x16]);
+}
+
+// Lines: section labels and leading marks.
+
+fn opts() -> MenuOptions<'static> {
+    MenuOptions {
+        place: MenuPlace::At(AT),
+        anchor_id: None,
+        name: "",
+    }
+}
+
+fn draw_lines(
+    h: &mut UiHarness,
+    ms: u64,
+    lines: &[MenuLine<'_>],
+) -> (Scene, MenuResponse, FrameOutput) {
+    let mut resp = MenuResponse::default();
+    let (scene, out) = h
+        .at_ms(ms)
+        .frame(|ui| resp = ui.menu_lines("m", lines, &opts()));
+    (scene, resp, out)
+}
+
+/// The rect of line `i`, from its node.
+fn line_rect(out: &FrameOutput, i: usize) -> Rect {
+    out.tree
+        .get(menu_id().with(i))
+        .expect("the line's node")
+        .bounds
+}
+
+fn line_centre(out: &FrameOutput, i: usize) -> (f32, f32) {
+    let r = line_rect(out, i);
+    (r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+fn lines_lit(scene: &Scene, out: &FrameOutput, n: usize) -> Vec<usize> {
+    let under = &scene.merged(LayerId::Popup).geometry.under;
+    (0..n)
+        .filter(|i| {
+            let r = line_rect(out, *i);
+            under
+                .iter()
+                .any(|s| s.rect == [r.x, r.y, r.w, r.h] && s.color[3] > 0.0)
+        })
+        .collect()
+}
+
+/// A menu of lines opened from the keyboard, settled.
+fn lines_keyboard_open(lines: &[MenuLine<'_>]) -> (UiHarness, FrameOutput) {
+    let mut h = UiHarness::new(WIN);
+    key(&mut h, NamedKey::Tab);
+    draw_lines(&mut h, 0, lines);
+    let (_, _, out) = draw_lines(&mut h, 300, lines);
+    (h, out)
+}
+
+fn item(text: &'static str) -> MenuLine<'static> {
+    MenuLine::Entry(
+        MenuItem {
+            text,
+            ..MenuItem::default()
+        },
+        MenuItemExtras::new(),
+    )
+}
+
+fn marked(text: &'static str, mark: MenuMark<'static>, disabled: bool) -> MenuLine<'static> {
+    MenuLine::Entry(
+        MenuItem {
+            glyph: Some(icon::ADD),
+            text,
+            disabled,
+            ..MenuItem::default()
+        },
+        MenuItemExtras::new().with_mark(mark),
+    )
+}
+
+#[test]
+fn a_menu_of_row_lines_records_what_menu_with_records() {
+    let rows = [
+        MenuRow::Header {
+            name: "Serving on :4646",
+            status: "3 sessions",
+            tone: Tone::Ok,
+        },
+        MenuRow::Separator,
+        MenuRow::Item {
+            glyph: Some(icon::ADD),
+            text: "New",
+            shortcut: "Cmd+N",
+        },
+        MenuRow::Entry(MenuItem {
+            glyph: Some(icon::CLOSE),
+            text: "Quit",
+            shortcut: "Cmd+Q",
+            disabled: true,
+            danger: true,
+            chevron: true,
+        }),
+    ];
+    let lines: Vec<MenuLine<'_>> = rows.iter().copied().map(MenuLine::from).collect();
+    let (mut old, mut new) = (UiHarness::new(WIN), UiHarness::new(WIN));
+    for ms in [0, 40, 300] {
+        let (so, _, oo) = draw(&mut old, ms, &rows);
+        let (sn, _, on) = draw_lines(&mut new, ms, &lines);
+        assert_eq!(so, sn, "scene at {ms} ms");
+        assert_eq!(oo.tree, on.tree, "nodes at {ms} ms");
+    }
+    // Hovered, then closing.
+    let (x, y) = centre_of(&rows, 2);
+    old.input.pointer_to(x, y);
+    new.input.pointer_to(x, y);
+    for ms in [310, 700] {
+        let (so, _, oo) = draw(&mut old, ms, &rows);
+        let (sn, _, on) = draw_lines(&mut new, ms, &lines);
+        assert_eq!(so, sn, "hovered scene at {ms} ms");
+        assert_eq!(oo.tree, on.tree, "hovered nodes at {ms} ms");
+    }
+    let (so, _) = old.at_ms(1000).frame(|_| {});
+    let (sn, _) = new.at_ms(1000).frame(|_| {});
+    assert_eq!(so, sn);
+    let (so, _) = old.at_ms(1060).frame(|_| {});
+    let (sn, _) = new.at_ms(1060).frame(|_| {});
+    assert_eq!(so, sn, "closing");
+}
+
+#[test]
+fn menu_lines_size_is_menu_size_and_a_wide_section_widens_the_menu() {
+    let rows = [
+        MenuRow::Header {
+            name: "Name",
+            status: "status",
+            tone: Tone::Ok,
+        },
+        MenuRow::Separator,
+        MenuRow::Item {
+            glyph: Some(icon::ADD),
+            text: "New",
+            shortcut: "Cmd+N",
+        },
+        MenuRow::Entry(MenuItem {
+            text: "Quit",
+            disabled: true,
+            danger: true,
+            ..MenuItem::default()
+        }),
+    ];
+    let lines: Vec<MenuLine<'_>> = rows.iter().copied().map(MenuLine::from).collect();
+    let mut text = FakeText;
+    let mut p = Painter::<u8>::new(1.0, win(), &mut text, None, DARK);
+    assert_eq!(menu_lines_size(&mut p, &lines), menu_size(&mut p, &rows));
+
+    let label = "A section label much wider than any item or the least width of a menu";
+    let mut with = lines.clone();
+    with.insert(2, MenuLine::Section(label));
+    let (w, h) = menu_lines_size(&mut p, &with);
+    let (w0, h0) = menu_size(&mut p, &rows);
+    let spec = Spec::plain(
+        label,
+        Style::ui(DARK.font_s, DARK.menu_text_tertiary).medium(),
+    );
+    let tw = p.measure(&spec).0;
+    assert!(tw + 22.0 > w0, "the label is the widest line");
+    assert_eq!(w, 2.0 * 6.0 + 8.0 + tw + 8.0);
+    assert_eq!(h, h0 + SECTION);
+}
+
+#[test]
+fn the_keys_skip_a_section() {
+    let lines = [
+        item("a"),
+        item("b"),
+        MenuLine::Section("OPEN IN"),
+        item("c"),
+        item("d"),
+    ];
+    let (mut h, _) = lines_keyboard_open(&lines);
+    let step = |h: &mut UiHarness, ms, k| {
+        key(h, k);
+        let (scene, _, out) = draw_lines(h, ms, &lines);
+        lines_lit(&scene, &out, lines.len())
+    };
+    assert_eq!(step(&mut h, 310, NamedKey::ArrowDown), [1]);
+    assert_eq!(
+        step(&mut h, 320, NamedKey::ArrowDown),
+        [3],
+        "over the section"
+    );
+    assert_eq!(step(&mut h, 330, NamedKey::ArrowUp), [1], "and back");
+    assert_eq!(step(&mut h, 340, NamedKey::End), [4]);
+    assert_eq!(step(&mut h, 350, NamedKey::Home), [0]);
+
+    let lines = [MenuLine::Section("FIRST"), item("a"), item("b")];
+    let (mut h, out) = lines_keyboard_open(&lines);
+    let (scene, _, out2) = draw_lines(&mut h, 310, &lines);
+    assert_eq!(lines_lit(&scene, &out2, 3), [1], "{:?}", out.focused);
+    key(&mut h, NamedKey::End);
+    draw_lines(&mut h, 320, &lines);
+    key(&mut h, NamedKey::Home);
+    let (scene, _, out) = draw_lines(&mut h, 330, &lines);
+    assert_eq!(
+        lines_lit(&scene, &out, 3),
+        [1],
+        "Home skips a leading section"
+    );
+}
+
+#[test]
+fn a_click_on_a_section_picks_nothing_and_does_not_dismiss() {
+    let lines = [item("a"), MenuLine::Section("OPEN IN"), item("b")];
+    let mut h = UiHarness::new(WIN);
+    draw_lines(&mut h, 0, &lines);
+    let (_, _, out) = draw_lines(&mut h, 300, &lines);
+    let (x, y) = line_centre(&out, 1);
+    h.input.pointer_to(x, y).click(P);
+    let (scene, r, out) = draw_lines(&mut h, 310, &lines);
+    assert_eq!((r.picked, r.dismissed), (None, false));
+    assert_eq!(
+        lines_lit(&scene, &out, 3),
+        [] as [usize; 0],
+        "a section is not lit"
+    );
+    let (x, y) = line_centre(&out, 2);
+    h.input.pointer_to(x, y).click(P);
+    let (_, r, _) = draw_lines(&mut h, 320, &lines);
+    assert_eq!(r.picked, Some(2), "an index into the lines");
+}
+
+#[test]
+fn a_section_is_read_as_text_and_takes_no_focus() {
+    let lines = [item("a"), MenuLine::Section("OPEN IN")];
+    let mut h = UiHarness::new(WIN);
+    draw_lines(&mut h, 0, &lines);
+    let (_, _, out) = draw_lines(&mut h, 300, &lines);
+    let node = out.tree.get(menu_id().with(1_usize)).expect("its node");
+    assert_eq!(node.role, Role::StaticText);
+    assert_eq!(node.name, "OPEN IN");
+    assert!(!node.states.contains(State::Focusable));
+    assert_eq!(node.bounds.h, SECTION);
+}
+
+fn popup_under(scene: &Scene) -> Vec<lune_ui_core::scene::Shape> {
+    scene.merged(LayerId::Popup).geometry.under.clone()
+}
+
+/// The mark square of the line at `r`: 16 x 16 centred at `(r.x + 15, r.y + r.h / 2)`.
+fn mark_rect(r: Rect) -> [f32; 4] {
+    [
+        r.x + 15.0 - MARK / 2.0,
+        r.y + r.h / 2.0 - MARK / 2.0,
+        MARK,
+        MARK,
+    ]
+}
+
+fn stroke_colours(scene: &Scene) -> Vec<[f32; 4]> {
+    scene
+        .merged(LayerId::Popup)
+        .geometry
+        .strokes
+        .iter()
+        .map(|v| v.color)
+        .collect()
+}
+
+fn close(a: [f32; 4], b: [f32; 4]) -> bool {
+    a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-5)
+}
+
+#[test]
+fn a_swatch_mark_is_a_filled_square_with_its_letter_in_place_of_the_glyph() {
+    let blue = [0x3B, 0x82, 0xF6, 0xFF];
+    let plain = [item("Work")];
+    let with = [marked(
+        "Work",
+        MenuMark::swatch(blue).with_letter("W"),
+        false,
+    )];
+    let (mut h, _) = lines_keyboard_open(&with);
+    let (scene, _, out) = draw_lines(&mut h, 310, &with);
+    let r = line_rect(&out, 0);
+    let sq = popup_under(&scene)
+        .into_iter()
+        .find(|s| s.rect == mark_rect(r))
+        .expect("the mark's fill");
+    assert_eq!(sq.radii, [MARK_RADIUS; 4]);
+    assert_fill(&sq, blue);
+    let keys = text_keys(&scene);
+    let letter = |c| key_of(&Spec::plain("W", Style::ui(DARK.font_s, c).medium()));
+    assert!(
+        keys.contains(&letter(DARK.on_accent)),
+        "the letter in on_accent"
+    );
+    let glyph = key_of(&icon::glyph(icon::ADD, 13.0, DARK.menu_text_tertiary));
+    assert!(!keys.contains(&glyph), "no glyph");
+
+    let ink = [0x10, 0x20, 0x30, 0xFF];
+    let inked = [marked(
+        "Work",
+        MenuMark::swatch(blue).with_letter("W").with_ink(ink),
+        false,
+    )];
+    let (mut h2, _) = lines_keyboard_open(&inked);
+    let (scene2, _, _) = draw_lines(&mut h2, 310, &inked);
+    assert!(
+        text_keys(&scene2).contains(&letter(ink)),
+        "the letter in ink"
+    );
+
+    // An empty letter draws no text of its own: only the label is left.
+    let bare = [marked("Work", MenuMark::swatch(blue), false)];
+    let (mut h3, _) = lines_keyboard_open(&bare);
+    let (scene3, _, _) = draw_lines(&mut h3, 310, &bare);
+    assert_eq!(text_keys(&scene3).len(), 1, "the label only");
+
+    // The label stays where a glyph row's label is.
+    let (mut h4, _) = lines_keyboard_open(&plain);
+    let (scene4, _, _) = draw_lines(&mut h4, 310, &plain);
+    let label = key_of(&Spec::plain(
+        "Work",
+        Style::ui(12.0, DARK.menu_text_primary),
+    ));
+    let x_of = |scene: &Scene| {
+        scene
+            .merged(LayerId::Popup)
+            .texts
+            .iter()
+            .find(|t| t.key == label)
+            .map(|t| t.x)
+    };
+    assert!(x_of(&scene).is_some());
+    assert_eq!(x_of(&scene), x_of(&scene4));
+}
+
+#[test]
+fn an_empty_mark_is_a_dashed_outline_and_draws_no_fill() {
+    let lines = [marked("None", MenuMark::empty().with_letter("?"), false)];
+    let (mut h, _) = lines_keyboard_open(&lines);
+    let (scene, _, out) = draw_lines(&mut h, 310, &lines);
+    let r = line_rect(&out, 0);
+    assert!(popup_under(&scene).iter().all(|s| s.rect != mark_rect(r)));
+    let dash = rgba(DARK.menu_text_quaternary);
+    let strokes = stroke_colours(&scene);
+    assert!(!strokes.is_empty());
+    assert!(strokes.iter().all(|c| close(*c, dash)), "{strokes:?}");
+    let letter = key_of(&Spec::plain(
+        "?",
+        Style::ui(DARK.font_s, DARK.menu_text_tertiary).medium(),
+    ));
+    assert!(text_keys(&scene).contains(&letter));
+}
+
+#[test]
+fn a_disabled_entrys_mark_is_the_dashed_form_in_the_disabled_colour() {
+    let blue = [0x3B, 0x82, 0xF6, 0xFF];
+    let lines = [
+        marked("Off", MenuMark::swatch(blue).with_letter("O"), true),
+        item("On"),
+    ];
+    let (mut h, _) = lines_keyboard_open(&lines);
+    let (scene, _, out) = draw_lines(&mut h, 310, &lines);
+    let r = line_rect(&out, 0);
+    assert!(popup_under(&scene).iter().all(|s| s.rect != mark_rect(r)));
+    let dash = rgba(DARK.menu_text_disabled);
+    let strokes = stroke_colours(&scene);
+    assert!(!strokes.is_empty());
+    assert!(strokes.iter().all(|c| close(*c, dash)), "{strokes:?}");
+    let letter = key_of(&Spec::plain(
+        "O",
+        Style::ui(DARK.font_s, DARK.menu_text_disabled).medium(),
+    ));
+    assert!(text_keys(&scene).contains(&letter));
+}
+
+#[test]
+fn the_exit_painter_keeps_the_mark_and_the_section() {
+    let blue = [0x3B, 0x82, 0xF6, 0xFF];
+    let lines = [
+        MenuLine::Section("OPEN IN"),
+        marked("Work", MenuMark::swatch(blue).with_letter("W"), false),
+        marked("None", MenuMark::empty(), false),
+    ];
+    let (mut h, _) = lines_keyboard_open(&lines);
+    let (open, _, _) = draw_lines(&mut h, 310, &lines);
+    h.at_ms(1000).frame(|_| {});
+    let (closing, _) = h.at_ms(1060).frame(|_| {});
+    // The exit transform scales and moves the panel a little: the swatch is the one square of
+    // about 16 px with round corners.
+    assert!(
+        popup_under(&closing).iter().any(|s| {
+            (s.rect[2] - MARK).abs() < 0.5 && (s.rect[3] - MARK).abs() < 0.5 && s.radii[0] > 0.0
+        }),
+        "the mark's fill"
+    );
+    let section = key_of(&Spec::plain(
+        "OPEN IN",
+        Style::ui(DARK.font_s, DARK.menu_text_tertiary).medium(),
+    ));
+    // The closing texts are faded, so their keys differ: the count says the section's is there.
+    assert!(text_keys(&open).contains(&section), "the section's text");
+    assert_eq!(text_keys(&closing).len(), text_keys(&open).len());
+    assert!(!stroke_colours(&closing).is_empty(), "the dashed outline");
 }

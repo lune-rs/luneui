@@ -12,7 +12,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 
 ### `lune-ui-core` (`lune_ui_core`)
 
-106 modules, 1187 items. Left out and counted: 3760 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5416 items of the omitted impls, 1440 items of the trait impls shown as one line, 2520 synthetic impls.
+107 modules, 1207 items. Left out and counted: 3823 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5507 items of the omitted impls, 1465 items of the trait impls shown as one line, 2562 synthetic impls.
 
 | Module | Items |
 | --- | --- |
@@ -26,7 +26,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::desktop`](lune-ui-core/desktop.md) | 8 |
 | [`lune_ui_core::dock`](lune-ui-core/dock.md) | 5 |
 | [`lune_ui_core::drag`](lune-ui-core/drag.md) | 23 |
-| [`lune_ui_core::icon`](lune-ui-core/icon.md) | 31 |
+| [`lune_ui_core::icon`](lune-ui-core/icon.md) | 32 |
 | [`lune_ui_core::image`](lune-ui-core/image.md) | 11 |
 | [`lune_ui_core::input`](lune-ui-core/input.md) | 24 |
 | [`lune_ui_core::json`](lune-ui-core/json.md) | 11 |
@@ -74,7 +74,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::lane_graph`](lune-ui-core/widgets/lane_graph.md) | 13 |
 | [`lune_ui_core::widgets::list_row`](lune-ui-core/widgets/list_row.md) | 10 |
 | [`lune_ui_core::widgets::markdown`](lune-ui-core/widgets/markdown.md) | 13 |
-| [`lune_ui_core::widgets::menu`](lune-ui-core/widgets/menu.md) | 23 |
+| [`lune_ui_core::widgets::menu`](lune-ui-core/widgets/menu.md) | 30 |
 | [`lune_ui_core::widgets::message_list`](lune-ui-core/widgets/message_list.md) | 6 |
 | [`lune_ui_core::widgets::nav_bar`](lune-ui-core/widgets/nav_bar.md) | 4 |
 | [`lune_ui_core::widgets::nav_item`](lune-ui-core/widgets/nav_item.md) | 14 |
@@ -86,7 +86,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::popover`](lune-ui-core/widgets/popover.md) | 7 |
 | [`lune_ui_core::widgets::progress`](lune-ui-core/widgets/progress.md) | 19 |
 | [`lune_ui_core::widgets::pull_to_refresh`](lune-ui-core/widgets/pull_to_refresh.md) | 3 |
-| [`lune_ui_core::widgets::radio_group`](lune-ui-core/widgets/radio_group.md) | 14 |
+| [`lune_ui_core::widgets::radio_group`](lune-ui-core/widgets/radio_group.md) | 18 |
 | [`lune_ui_core::widgets::ring_gauge`](lune-ui-core/widgets/ring_gauge.md) | 5 |
 | [`lune_ui_core::widgets::row`](lune-ui-core/widgets/row.md) | 15 |
 | [`lune_ui_core::widgets::scroll_area`](lune-ui-core/widgets/scroll_area.md) | 19 |
@@ -101,6 +101,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::slider`](lune-ui-core/widgets/slider.md) | 13 |
 | [`lune_ui_core::widgets::sparkline`](lune-ui-core/widgets/sparkline.md) | 4 |
 | [`lune_ui_core::widgets::spinner`](lune-ui-core/widgets/spinner.md) | 3 |
+| [`lune_ui_core::widgets::split_button`](lune-ui-core/widgets/split_button.md) | 6 |
 | [`lune_ui_core::widgets::split_panes`](lune-ui-core/widgets/split_panes.md) | 12 |
 | [`lune_ui_core::widgets::star_rating`](lune-ui-core/widgets/star_rating.md) | 12 |
 | [`lune_ui_core::widgets::stat`](lune-ui-core/widgets/stat.md) | 8 |
@@ -109,7 +110,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::steps`](lune-ui-core/widgets/steps.md) | 10 |
 | [`lune_ui_core::widgets::swipe_actions`](lune-ui-core/widgets/swipe_actions.md) | 4 |
 | [`lune_ui_core::widgets::tab_bar`](lune-ui-core/widgets/tab_bar.md) | 3 |
-| [`lune_ui_core::widgets::tab_strip`](lune-ui-core/widgets/tab_strip.md) | 29 |
+| [`lune_ui_core::widgets::tab_strip`](lune-ui-core/widgets/tab_strip.md) | 31 |
 | [`lune_ui_core::widgets::table`](lune-ui-core/widgets/table.md) | 18 |
 | [`lune_ui_core::widgets::text_area`](lune-ui-core/widgets/text_area.md) | 1 |
 | [`lune_ui_core::widgets::text_lines`](lune-ui-core/widgets/text_lines.md) | 3 |
@@ -221,8 +222,10 @@ Every top-level item of the four owning crates, by name.
 - [`ARROW`](lune-ui-core/widgets/table.md#constant.ARROW) - constant, `lune_ui_core::widgets::table`
 - [`ARROW_DOWN`](lune-ui-core/icon.md#constant.ARROW_DOWN) - constant, `lune_ui_core::icon`
 - [`ARROW_GAP`](lune-ui-core/widgets/table.md#constant.ARROW_GAP) - constant, `lune_ui_core::widgets::table`
+- [`ARROW_GLYPH`](lune-ui-core/widgets/split_button.md#constant.ARROW_GLYPH) - constant, `lune_ui_core::widgets::split_button`
 - [`ARROW_LEFT`](lune-ui-core/icon.md#constant.ARROW_LEFT) - constant, `lune_ui_core::icon`
 - [`ARROW_UP`](lune-ui-core/icon.md#constant.ARROW_UP) - constant, `lune_ui_core::icon`
+- [`ARROW_WIDTH`](lune-ui-core/widgets/split_button.md#constant.ARROW_WIDTH) - constant, `lune_ui_core::widgets::split_button`
 - [`attach_to_scene`](lune-ui-platform/mobile.md#fn.attach_to_scene) - function, `lune_ui_platform::mobile`
 - [`audit_template`](lune-ui-core/strings.md#fn.audit_template) - function, `lune_ui_core::strings`
 - [`AUTO_SCROLL_MAX`](lune-ui-core/drag.md#constant.AUTO_SCROLL_MAX) - constant, `lune_ui_core::drag`
@@ -358,6 +361,7 @@ Every top-level item of the four owning crates, by name.
 - [`CHEVRON_GAP`](lune-ui-core/widgets/tree_view.md#constant.CHEVRON_GAP) - constant, `lune_ui_core::widgets::tree_view`
 - [`CHEVRON_RIGHT`](lune-ui-core/icon.md#constant.CHEVRON_RIGHT) - constant, `lune_ui_core::icon`
 - [`CHEVRON_STROKE`](lune-ui-core/widgets/tree_view.md#constant.CHEVRON_STROKE) - constant, `lune_ui_core::widgets::tree_view`
+- [`CHEVRON_UP`](lune-ui-core/icon.md#constant.CHEVRON_UP) - constant, `lune_ui_core::icon`
 - [`ChevronStyle`](lune-ui-core/widgets/tree_view.md#enum.ChevronStyle) - enum, `lune_ui_core::widgets::tree_view`
 - [`Child`](lune-ui-core/layout.md#struct.Child) - struct, `lune_ui_core::layout`
 - [`Chord`](lune-ui-core/shortcuts.md#struct.Chord) - struct, `lune_ui_core::shortcuts`
@@ -448,6 +452,8 @@ Every top-level item of the four owning crates, by name.
 - [`DEFAULTS`](lune-ui-core/strings.md#constant.DEFAULTS) - constant, `lune_ui_core::strings`
 - [`DESC_GAP`](lune-ui-core/widgets/row.md#constant.DESC_GAP) - constant, `lune_ui_core::widgets::row`
 - [`DESC_LINE`](lune-ui-core/widgets/row.md#constant.DESC_LINE) - constant, `lune_ui_core::widgets::row`
+- [`DESCRIBED_ROW_HEIGHT`](lune-ui-core/widgets/radio_group.md#constant.DESCRIBED_ROW_HEIGHT) - constant, `lune_ui_core::widgets::radio_group`
+- [`DESCRIPTION_LINE`](lune-ui-core/widgets/radio_group.md#constant.DESCRIPTION_LINE) - constant, `lune_ui_core::widgets::radio_group`
 - [`DesktopPoint`](lune-ui-core/desktop.md#struct.DesktopPoint) - struct, `lune_ui_core::desktop`
 - [`DesktopRect`](lune-ui-core/desktop.md#struct.DesktopRect) - struct, `lune_ui_core::desktop`
 - [`DETAIL_TOP`](lune-ui-core/widgets/toast.md#constant.DETAIL_TOP) - constant, `lune_ui_core::widgets::toast`
@@ -657,6 +663,7 @@ Every top-level item of the four owning crates, by name.
 - [`height`](lune-ui-core/widgets/code_block.md#fn.height) - function, `lune_ui_core::widgets::code_block`
 - [`height`](lune-ui-core/widgets/list_row.md#fn.height) - function, `lune_ui_core::widgets::list_row`
 - [`height`](lune-ui-core/widgets/message_list.md#fn.height) - function, `lune_ui_core::widgets::message_list`
+- [`height`](lune-ui-core/widgets/radio_group.md#fn.height) - function, `lune_ui_core::widgets::radio_group`
 - [`HEIGHT_INDETERMINATE`](lune-ui-core/widgets/progress.md#constant.HEIGHT_INDETERMINATE) - constant, `lune_ui_core::widgets::progress`
 - [`Heights`](lune-ui-core/widgets/virtual_list.md#enum.Heights) - enum, `lune_ui_core::widgets::virtual_list`
 - [`HIGHLIGHT`](lune-ui-core/widgets/pie_chart.md#constant.HIGHLIGHT) - constant, `lune_ui_core::widgets::pie_chart`
@@ -827,8 +834,10 @@ Every top-level item of the four owning crates, by name.
 - [`MARGIN`](lune-ui-core/widgets/toast.md#constant.MARGIN) - constant, `lune_ui_core::widgets::toast`
 - [`MARGIN`](lune-ui-core/widgets/virtual_list.md#constant.MARGIN) - constant, `lune_ui_core::widgets::virtual_list`
 - [`MARGIN_BOTTOM`](lune-ui-core/widgets/sidebar.md#constant.MARGIN_BOTTOM) - constant, `lune_ui_core::widgets::sidebar`
+- [`MARK`](lune-ui-core/widgets/menu.md#constant.MARK) - constant, `lune_ui_core::widgets::menu`
 - [`MARK_DROP`](lune-ui-core/widgets/tree_view.md#constant.MARK_DROP) - constant, `lune_ui_core::widgets::tree_view`
 - [`MARK_HOVER`](lune-ui-core/widgets/tree_view.md#constant.MARK_HOVER) - constant, `lune_ui_core::widgets::tree_view`
+- [`MARK_RADIUS`](lune-ui-core/widgets/menu.md#constant.MARK_RADIUS) - constant, `lune_ui_core::widgets::menu`
 - [`MARK_W`](lune-ui-core/widgets/verdict_row.md#constant.MARK_W) - constant, `lune_ui_core::widgets::verdict_row`
 - [`MASK_DOTS`](lune-ui-core/widgets/field.md#constant.MASK_DOTS) - constant, `lune_ui_core::widgets::field`
 - [`MASTER_PADDING`](lune-ui-core/widgets/list_row.md#constant.MASTER_PADDING) - constant, `lune_ui_core::widgets::list_row`
@@ -868,14 +877,19 @@ Every top-level item of the four owning crates, by name.
 - [`MENU_IN`](lune-ui-core/widgets/menu.md#constant.MENU_IN) - constant, `lune_ui_core::widgets::menu`
 - [`menu_layout`](lune-ui-core/widgets/menu.md#fn.menu_layout) - function, `lune_ui_core::widgets::menu`
 - [`menu_layout_at`](lune-ui-core/widgets/menu.md#fn.menu_layout_at) - function, `lune_ui_core::widgets::menu`
+- [`menu_lines_size`](lune-ui-core/widgets/menu.md#fn.menu_lines_size) - function, `lune_ui_core::widgets::menu`
 - [`menu_open_anim`](lune-ui-core/widgets/menu.md#fn.menu_open_anim) - function, `lune_ui_core::widgets::menu`
 - [`MENU_OUT`](lune-ui-core/widgets/menu.md#constant.MENU_OUT) - constant, `lune_ui_core::widgets::menu`
 - [`menu_paint`](lune-ui-core/widgets/menu.md#fn.menu_paint) - function, `lune_ui_core::widgets::menu`
+- [`menu_place`](lune-ui-core/widgets/split_button.md#fn.menu_place) - function, `lune_ui_core::widgets::split_button`
 - [`menu_size`](lune-ui-core/widgets/menu.md#fn.menu_size) - function, `lune_ui_core::widgets::menu`
 - [`MenuAnim`](lune-ui-core/widgets/menu.md#type.MenuAnim) - type alias, `lune_ui_core::widgets::menu`
 - [`MenuEntry`](lune-ui-core/widgets/menu.md#enum.MenuEntry) - enum, `lune_ui_core::widgets::menu`
 - [`MenuItem`](lune-ui-core/widgets/menu.md#struct.MenuItem) - struct, `lune_ui_core::widgets::menu`
+- [`MenuItemExtras`](lune-ui-core/widgets/menu.md#struct.MenuItemExtras) - struct, `lune_ui_core::widgets::menu`
 - [`MenuLayout`](lune-ui-core/widgets/menu.md#struct.MenuLayout) - struct, `lune_ui_core::widgets::menu`
+- [`MenuLine`](lune-ui-core/widgets/menu.md#enum.MenuLine) - enum, `lune_ui_core::widgets::menu`
+- [`MenuMark`](lune-ui-core/widgets/menu.md#struct.MenuMark) - struct, `lune_ui_core::widgets::menu`
 - [`MenuOptions`](lune-ui-core/widgets/menu.md#struct.MenuOptions) - struct, `lune_ui_core::widgets::menu`
 - [`MenuPlace`](lune-ui-core/widgets/menu.md#enum.MenuPlace) - enum, `lune_ui_core::widgets::menu`
 - [`MenuResponse`](lune-ui-core/widgets/menu.md#struct.MenuResponse) - struct, `lune_ui_core::widgets::menu`
@@ -922,6 +936,7 @@ Every top-level item of the four owning crates, by name.
 - [`NavResponse`](lune-ui-core/widgets/nav_item.md#struct.NavResponse) - struct, `lune_ui_core::widgets::nav_item`
 - [`NavStackResponse`](lune-ui-core/widgets/nav_stack.md#struct.NavStackResponse) - struct, `lune_ui_core::widgets::nav_stack`
 - [`NavState`](lune-ui-core/widgets/nav_item.md#struct.NavState) - struct, `lune_ui_core::widgets::nav_item`
+- [`NEW_ARROW`](lune-ui-core/widgets/tab_strip.md#constant.NEW_ARROW) - constant, `lune_ui_core::widgets::tab_strip`
 - [`NEW_GLYPH`](lune-ui-core/widgets/tab_strip.md#constant.NEW_GLYPH) - constant, `lune_ui_core::widgets::tab_strip`
 - [`NEW_SIZE`](lune-ui-core/widgets/tab_strip.md#constant.NEW_SIZE) - constant, `lune_ui_core::widgets::tab_strip`
 - [`Node`](lune-ui-core/access.md#struct.Node) - struct, `lune_ui_core::access`
@@ -1052,6 +1067,7 @@ Every top-level item of the four owning crates, by name.
 - [`Primary`](lune-ui-core/input.md#enum.Primary) - enum, `lune_ui_core::input`
 - [`printable`](lune-ui-core/input.md#fn.printable) - function, `lune_ui_core::input`
 - [`ProgressOptions`](lune-ui-core/widgets/progress.md#struct.ProgressOptions) - struct, `lune_ui_core::widgets::progress`
+- [`RadioChoice`](lune-ui-core/widgets/radio_group.md#struct.RadioChoice) - struct, `lune_ui_core::widgets::radio_group`
 - [`RadioLook`](lune-ui-core/widgets/radio_group.md#struct.RadioLook) - struct, `lune_ui_core::widgets::radio_group`
 - [`RadioOption`](lune-ui-core/widgets/radio_group.md#struct.RadioOption) - struct, `lune_ui_core::widgets::radio_group`
 - [`RadioState`](lune-ui-core/widgets/radio_group.md#struct.RadioState) - struct, `lune_ui_core::widgets::radio_group`
@@ -1156,6 +1172,7 @@ Every top-level item of the four owning crates, by name.
 - [`SEARCH`](lune-ui-core/icon.md#constant.SEARCH) - constant, `lune_ui_core::icon`
 - [`SEARCH_H`](lune-ui-core/widgets/command_palette.md#constant.SEARCH_H) - constant, `lune_ui_core::widgets::command_palette`
 - [`SEARCH_PAD`](lune-ui-core/widgets/command_palette.md#constant.SEARCH_PAD) - constant, `lune_ui_core::widgets::command_palette`
+- [`SECTION`](lune-ui-core/widgets/menu.md#constant.SECTION) - constant, `lune_ui_core::widgets::menu`
 - [`SECTION_GAP`](lune-ui-core/widgets/command_palette.md#constant.SECTION_GAP) - constant, `lune_ui_core::widgets::command_palette`
 - [`SECTION_TOP`](lune-ui-core/widgets/toast.md#constant.SECTION_TOP) - constant, `lune_ui_core::widgets::toast`
 - [`SEG_GAP`](lune-ui-core/widgets/bar_chart.md#constant.SEG_GAP) - constant, `lune_ui_core::widgets::bar_chart`
@@ -1230,6 +1247,8 @@ Every top-level item of the four owning crates, by name.
 - [`spin_angle`](lune-ui-core/motion.md#fn.spin_angle) - function, `lune_ui_core::motion`
 - [`SPIN_PERIOD`](lune-ui-core/motion.md#constant.SPIN_PERIOD) - constant, `lune_ui_core::motion`
 - [`SpinnerOptions`](lune-ui-core/widgets/spinner.md#struct.SpinnerOptions) - struct, `lune_ui_core::widgets::spinner`
+- [`SplitButton`](lune-ui-core/widgets/split_button.md#struct.SplitButton) - struct, `lune_ui_core::widgets::split_button`
+- [`SplitButtonResponse`](lune-ui-core/widgets/split_button.md#struct.SplitButtonResponse) - struct, `lune_ui_core::widgets::split_button`
 - [`SplitGeometry`](lune-ui-core/widgets/split_panes.md#struct.SplitGeometry) - struct, `lune_ui_core::widgets::split_panes`
 - [`SplitOptions`](lune-ui-core/widgets/split_panes.md#struct.SplitOptions) - struct, `lune_ui_core::widgets::split_panes`
 - [`SplitResponse`](lune-ui-core/widgets/split_panes.md#struct.SplitResponse) - struct, `lune_ui_core::widgets::split_panes`
@@ -1302,6 +1321,7 @@ Every top-level item of the four owning crates, by name.
 - [`TabSpan`](lune-ui-core/chrome.md#struct.TabSpan) - struct, `lune_ui_core::chrome`
 - [`TabStripExtras`](lune-ui-core/widgets/tab_strip.md#struct.TabStripExtras) - struct, `lune_ui_core::widgets::tab_strip`
 - [`TabStripOptions`](lune-ui-core/widgets/tab_strip.md#struct.TabStripOptions) - struct, `lune_ui_core::widgets::tab_strip`
+- [`TabStripReport`](lune-ui-core/widgets/tab_strip.md#struct.TabStripReport) - struct, `lune_ui_core::widgets::tab_strip`
 - [`TabStripResponse`](lune-ui-core/widgets/tab_strip.md#struct.TabStripResponse) - struct, `lune_ui_core::widgets::tab_strip`
 - [`TAG_PAD_X`](lune-ui-core/widgets/kanban_board.md#constant.TAG_PAD_X) - constant, `lune_ui_core::widgets::kanban_board`
 - [`TAG_PAD_Y`](lune-ui-core/widgets/kanban_board.md#constant.TAG_PAD_Y) - constant, `lune_ui_core::widgets::kanban_board`
@@ -1423,6 +1443,7 @@ Every top-level item of the four owning crates, by name.
 - [`WIDTH`](lune-ui-core/widgets/toast.md#constant.WIDTH) - constant, `lune_ui_core::widgets::toast`
 - [`width`](lune-ui-core/widgets/badge.md#fn.width) - function, `lune_ui_core::widgets::badge`
 - [`width`](lune-ui-core/widgets/lane_graph.md#fn.width) - function, `lune_ui_core::widgets::lane_graph`
+- [`width`](lune-ui-core/widgets/split_button.md#fn.width) - function, `lune_ui_core::widgets::split_button`
 - [`WIDTH_EXPANDED`](lune-ui-core/widgets/toast.md#constant.WIDTH_EXPANDED) - constant, `lune_ui_core::widgets::toast`
 - [`WINDOW`](lune-ui-core/theme/lunegit_dark.md#constant.WINDOW) - constant, `lune_ui_core::theme::lunegit_dark`
 - [`WINDOW`](lune-ui-core/theme/near_black.md#constant.WINDOW) - constant, `lune_ui_core::theme::near_black`

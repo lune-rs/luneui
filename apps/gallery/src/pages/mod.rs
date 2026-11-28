@@ -74,6 +74,7 @@ mod sidebar;
 mod slider;
 mod sparkline;
 mod spinner;
+mod split_button;
 mod split_panes;
 mod stack;
 mod star_rating;
@@ -212,6 +213,7 @@ pub(crate) static PAGES: &[&Page] = &[
     &battery::PAGE,
     &system_monitor::PAGE,
     &message_list::PAGE,
+    &split_button::PAGE,
 ];
 
 /// The window background of a Ui page (glass) and its card. Returns the card. On a
