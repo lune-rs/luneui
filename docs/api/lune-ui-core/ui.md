@@ -1393,6 +1393,28 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
 
 `impl Ui<'_>`
 
+- <a id="method.Ui.split_button"></a>
+
+  ```rust
+  pub fn split_button(
+      &mut self,
+      key: impl Hash,
+      rect: Rect,
+      b: &SplitButton<'_>,
+  ) -> SplitButtonResponse
+  ```
+
+  A split button under `key` in `rect`: the main part and, when `b.menu` is set, the arrow
+  part at the right edge. Two tab stops (the main part, then the arrow), each a
+  `Role::Button` node; the arrow's is `Expanded` while `b.open`. It reports the main part's
+  click in `main_clicked` and the arrow's rect in `menu` (see [`SplitButtonResponse`](widgets/split_button.md#struct.SplitButtonResponse)) and
+  never opens the menu itself. With `b.menu` unset it is exactly [`Ui::icon_button`](ui.md#method.Ui.icon_button) (no
+  label) or [`Ui::button_with`](ui.md#method.Ui.button_with) (a label), under the same ids, so showing the arrow later
+  keeps the main part's focus and animation. A label wider than its part is cut with an
+  ellipsis.
+
+`impl Ui<'_>`
+
 - <a id="method.Ui.split_panes"></a>
 
   ```rust

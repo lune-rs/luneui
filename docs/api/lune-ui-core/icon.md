@@ -20,7 +20,7 @@ pub fn glyph(glyph: &str, size: f32, color: Rgba) -> Spec
 
 Text spec for one icon glyph at `size`.
 
-Source: `crates/lune-ui-core/src/icon.rs:41`
+Source: `crates/lune-ui-core/src/icon.rs:43`
 
 ## Constants
 
@@ -31,7 +31,7 @@ Source: `crates/lune-ui-core/src/icon.rs:41`
 pub const ACCOUNT: &str = "\u{eb99}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:37`
+Source: `crates/lune-ui-core/src/icon.rs:39`
 
 <a id="constant.ADD"></a>
 ### Constant `ADD`
@@ -49,7 +49,7 @@ Source: `crates/lune-ui-core/src/icon.rs:7`
 pub const ARROW_DOWN: &str = "\u{ea9a}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:36`
+Source: `crates/lune-ui-core/src/icon.rs:38`
 
 <a id="constant.ARROW_LEFT"></a>
 ### Constant `ARROW_LEFT`
@@ -67,7 +67,7 @@ Source: `crates/lune-ui-core/src/icon.rs:17`
 pub const ARROW_UP: &str = "\u{eaa1}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:35`
+Source: `crates/lune-ui-core/src/icon.rs:37`
 
 <a id="constant.CALENDAR"></a>
 ### Constant `CALENDAR`
@@ -104,6 +104,17 @@ pub const CHEVRON_RIGHT: &str = "\u{eab6}";
 ```
 
 Source: `crates/lune-ui-core/src/icon.rs:28`
+
+<a id="constant.CHEVRON_UP"></a>
+### Constant `CHEVRON_UP`
+
+```rust
+pub const CHEVRON_UP: &str = "\u{eab7}";
+```
+
+`cod-chevron_up`.
+
+Source: `crates/lune-ui-core/src/icon.rs:30`
 
 <a id="constant.CHROME_CLOSE"></a>
 ### Constant `CHROME_CLOSE`
@@ -148,7 +159,7 @@ Source: `crates/lune-ui-core/src/icon.rs:21`
 pub const CIRCLE_SLASH: &str = "\u{eabd}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:34`
+Source: `crates/lune-ui-core/src/icon.rs:36`
 
 <a id="constant.CLEAR_ALL"></a>
 ### Constant `CLEAR_ALL`
@@ -157,7 +168,7 @@ Source: `crates/lune-ui-core/src/icon.rs:34`
 pub const CLEAR_ALL: &str = "\u{eabf}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:31`
+Source: `crates/lune-ui-core/src/icon.rs:33`
 
 <a id="constant.CLOSE"></a>
 ### Constant `CLOSE`
@@ -177,7 +188,7 @@ pub const CLOSE_ALL: &str = "\u{eac1}";
 
 `cod-close_all`, two stacked crosses.
 
-Source: `crates/lune-ui-core/src/icon.rs:33`
+Source: `crates/lune-ui-core/src/icon.rs:35`
 
 <a id="constant.COPY"></a>
 ### Constant `COPY`
@@ -213,7 +224,7 @@ Source: `crates/lune-ui-core/src/icon.rs:11`
 pub const ERROR: &str = "\u{ea87}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:30`
+Source: `crates/lune-ui-core/src/icon.rs:32`
 
 <a id="constant.GEAR"></a>
 ### Constant `GEAR`
@@ -240,7 +251,7 @@ Source: `crates/lune-ui-core/src/icon.rs:15`
 pub const NOTE: &str = "\u{eb26}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:38`
+Source: `crates/lune-ui-core/src/icon.rs:40`
 
 <a id="constant.REMOVE"></a>
 ### Constant `REMOVE`
@@ -296,5 +307,5 @@ Source: `crates/lune-ui-core/src/icon.rs:24`
 pub const WARNING: &str = "\u{ea6c}";
 ```
 
-Source: `crates/lune-ui-core/src/icon.rs:29`
+Source: `crates/lune-ui-core/src/icon.rs:31`
 

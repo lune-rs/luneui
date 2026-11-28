@@ -13,9 +13,9 @@ under `docs/components/<area>/` and re-run the script. See [README](README.md).
 | planned | 0 |
 | stub | 0 |
 | in-progress | 2 |
-| done | 115 |
+| done | 116 |
 | external | 4 |
-| **total** | **121** |
+| **total** | **122** |
 
 ## core
 
@@ -87,6 +87,7 @@ under `docs/components/<area>/` and re-run the script. See [README](README.md).
 | [widget.search-picker](widget/search-picker.md) | Search picker | done | lunegit | Search picker: a field-style or link-style trigger that opens a searchable list; Escape closes, Enter picks the first match |
 | [widget.slider](widget/slider.md) | Slider | done | any | Slider: 4 px track with accent fill and a 12 px knob (14 hovered); look derived from the toggle knob and the progress track; arrow keys step |
 | [widget.spinner](widget/spinner.md) | Spinner | done | any | Spinner: a 14 px glyph that turns a full revolution every 1.2 s while busy; static under Reduced and Off |
+| [widget.split-button](widget/split-button.md) | Split button | done | luneterm | Split button: a main part and an arrow part that asks for a menu; joined or separate look; two tab stops; the arrow can be hidden |
 | [widget.star-rating](widget/star-rating.md) | Star rating | done | lunegit | Star rating: row of star buttons (default five) in the warning tone; click N sets N, click again clears |
 | [widget.status-dot](widget/status-dot.md) | Status dot | done | wane | Status dot: static 8 px circle in ok, warn, err, data or paused tone; never alone, a word beside it carries the meaning |
 | [widget.stepper](widget/stepper.md) | Numeric stepper | done | luneterm, wane | Numeric stepper: value with minus and plus buttons; clamping and step size belong to the app |

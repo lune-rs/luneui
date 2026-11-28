@@ -3975,6 +3975,7 @@ mod m10 {
     use lune_ui_core::widgets::slider::SliderOptions;
     use lune_ui_core::widgets::sparkline::{SparkStyle, SparklineOptions};
     use lune_ui_core::widgets::spinner::SpinnerOptions;
+    use lune_ui_core::widgets::split_button::SplitButton;
     use lune_ui_core::widgets::tab_strip::{BusyCue, Tab, TabKey, TabStripExtras, TabStripOptions};
     use lune_ui_core::widgets::toast::{ToastExtras, ToastKind, ToastSpec, Toasts};
     use lune_ui_core::widgets::tone::Tone;
@@ -4789,6 +4790,21 @@ mod m10 {
                 );
             }
             4 => {
+                // A joined split button with its menu open, and a separate primary one.
+                let joined = SplitButton::icon(icon::ADD, "New")
+                    .with_menu("New menu")
+                    .with_open(true);
+                ui.split_button("split-joined", Rect::new(20.0, 40.0, 28.0, 28.0), &joined);
+                let separate = SplitButton::labelled("Commit")
+                    .with_menu("Commit options")
+                    .with_kind(ButtonKind::Primary)
+                    .with_gap(4.0)
+                    .with_arrow_width(32.0);
+                ui.split_button(
+                    "split-separate",
+                    Rect::new(20.0, 90.0, 140.0, 32.0),
+                    &separate,
+                );
                 // A section label and two marks: the swatch's colour is the app's, the letter and
                 // the outline are the theme's.
                 let swatch = MenuMark::swatch([90, 160, 250, 255]).with_letter("W");

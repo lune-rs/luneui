@@ -56,6 +56,7 @@ pub mod sidebar;
 pub mod slider;
 pub mod sparkline;
 pub mod spinner;
+pub mod split_button;
 pub mod split_panes;
 pub mod star_rating;
 pub mod stat;

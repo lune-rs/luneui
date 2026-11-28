@@ -63,6 +63,7 @@ pub(crate) const GROUPS: &[Group] = &[
             "tab-strip",
             "toolbar",
             "banner",
+            "split-button",
         ],
     },
     Group {
