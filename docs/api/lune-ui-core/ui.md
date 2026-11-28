@@ -1593,6 +1593,25 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   the tab and its rect; the strip opens no menu, the app opens its own with [`Ui::menu`](ui.md#method.Ui.menu)
   there. See the module docs.
 
+- <a id="method.Ui.tab_strip_report"></a>
+
+  ```rust
+  pub fn tab_strip_report(
+      &mut self,
+      key: impl Hash,
+      rect: Rect,
+      tabs: &[Tab<'_>],
+      opts: &TabStripOptions<'_>,
+      extras: &TabStripExtras<'_>,
+  ) -> TabStripReport
+  ```
+
+  [`Self::tab_strip_with`](ui.md#method.Ui.tab_strip_with) with the new-tab button's requests. With [`TabStripExtras::new_menu`](widgets/tab_strip.md#structfield.TabStripExtras.new_menu)
+  set the "+" is a joined split button ([`NEW_ARROW`](widgets/tab_strip.md#constant.NEW_ARROW) wider, the arrow a second tab stop after
+  the "+"): a click on the "+" is `TabEvent::New` and `new_clicked`, an activation of the
+  arrow is `new_menu`, the arrow's rect, and the app opens its menu there (the strip opens
+  none). Without it the button is the plain "+" and the same ids and state as always.
+
 - <a id="method.Ui.tab_strip_with"></a>
 
   ```rust
@@ -1614,6 +1633,9 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   The cued tab's node description adds the string `luneui.tab-strip.attention`. Under the same
   `key` it has the same ids and state as `tab_strip`, so an app may use either from frame to
   frame; with default extras it draws exactly what `tab_strip` does.
+
+  With [`TabStripExtras::new_menu`](widgets/tab_strip.md#structfield.TabStripExtras.new_menu) set the strip shows the arrow, and this method drops its
+  request: use [`Self::tab_strip_report`](ui.md#method.Ui.tab_strip_report) then.
 
 `impl Ui<'_>`
 

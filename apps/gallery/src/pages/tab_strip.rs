@@ -14,7 +14,8 @@ use lune_ui::near_black;
 use lune_ui::paint::Rect;
 use lune_ui::text::{Spec, Style};
 use lune_ui::ui::Ui;
-use lune_ui::widgets::menu::MenuRow;
+use lune_ui::widgets::menu::{MenuItem, MenuItemExtras, MenuLine, MenuMark, MenuOptions, MenuRow};
+use lune_ui::widgets::split_button::menu_place;
 use lune_ui::widgets::tab_strip::{
     BusyCue, CONTENT_SWAP, GAP, HEIGHT, MIN_WIDTH, Tab, TabEvent, TabKey, TabStripExtras,
     TabStripOptions,
@@ -92,6 +93,10 @@ struct Demo {
     /// The time at which tab 2's cue turns on, once: the pop scene's script has no input that
     /// does it.
     cue_at: Option<Time>,
+    /// The new-tab button shows its arrow.
+    new_menu: bool,
+    /// The new-tab menu is open, at this arrow rect: the strip only reports the request.
+    new_open: Option<Rect>,
 }
 
 /// What a row of the page's tab menu does.
@@ -122,6 +127,8 @@ impl Demo {
             menu: None,
             cued: Vec::new(),
             cue_at: None,
+            new_menu: false,
+            new_open: None,
         }
     }
 
@@ -204,6 +211,44 @@ impl Demo {
         }
     }
 
+    /// The new-tab menu under the arrow while it is open: a section label and profiles with their
+    /// marks. A pick or a dismissal closes it; the page opens no tab for a pick.
+    fn new_tab_menu(&mut self, ui: &mut Ui<'_>) {
+        let Some(arrow) = self.new_open else {
+            return;
+        };
+        let profile = |text, letter, color| {
+            MenuLine::Entry(
+                MenuItem {
+                    text,
+                    ..MenuItem::default()
+                },
+                MenuItemExtras::new().with_mark(MenuMark::swatch(color).with_letter(letter)),
+            )
+        };
+        let lines = [
+            MenuLine::Section("NEW TAB IN"),
+            profile("Work", "W", [0x3B, 0x82, 0xF6, 0xFF]),
+            profile("Personal", "P", [0x22, 0xA5, 0x5E, 0xFF]),
+            profile("Staging", "S", [0xE0, 0x8A, 0x1E, 0xFF]),
+            MenuLine::Row(MenuRow::Separator),
+            MenuLine::Row(MenuRow::Item {
+                glyph: Some(icon::GEAR),
+                text: "Manage profiles",
+                shortcut: "",
+            }),
+        ];
+        let options = MenuOptions {
+            place: menu_place(arrow, false),
+            anchor_id: None,
+            name: "New tab in",
+        };
+        let response = ui.menu_lines("new-tab-menu", &lines, &options);
+        if response.picked.is_some() || response.dismissed {
+            self.new_open = None;
+        }
+    }
+
     fn close(&mut self, k: TabKey) {
         let Some(at) = self.items.iter().position(|i| i.key == k.0) else {
             return;
@@ -270,7 +315,18 @@ impl PageState for Demo {
         }
         let cued: Vec<TabKey> = self.cued.iter().map(|k| TabKey(*k)).collect();
         let extras = TabStripExtras::new().with_attention(&cued);
-        let response = ui.tab_strip_with("strip", strip, &tabs, &opts, &extras);
+        let extras = if self.new_menu {
+            extras
+                .with_new_menu("New tab menu")
+                .with_new_menu_open(self.new_open.is_some())
+        } else {
+            extras
+        };
+        let report = ui.tab_strip_report("strip", strip, &tabs, &opts, &extras);
+        if let Some(arrow) = report.new_menu {
+            self.new_open = Some(arrow);
+        }
+        let response = report.response;
         for event in response.events {
             self.apply(event);
         }
@@ -284,6 +340,7 @@ impl PageState for Demo {
             self.menu = Some((key, at));
         }
         self.tab_menu(ui);
+        self.new_tab_menu(ui);
         let body = Rect::new(inner.x, inner.y + HEIGHT, inner.w, inner.h - HEIGHT);
         self.body(ui, body);
     }
@@ -291,6 +348,7 @@ impl PageState for Demo {
     fn knobs(&mut self, ui: &mut Ui<'_>, panel: &mut Knobs<'_>) {
         panel.toggle(ui, "Panel focused", &mut self.panel_focused);
         panel.toggle(ui, "Header tint", &mut self.tint);
+        panel.toggle(ui, "New-tab menu", &mut self.new_menu);
         let cues = [
             ("None", None),
             ("Sweep", Some(BusyCue::Sweep)),
@@ -397,6 +455,22 @@ fn attention_pop() -> Box<dyn PageState> {
     })
 }
 
+/// Three tabs with the new-tab arrow shown.
+fn new_menu() -> Box<dyn PageState> {
+    Box::new(Demo {
+        new_menu: true,
+        ..three()
+    })
+}
+
+/// Twelve tabs with the arrow: the button is pinned at the right end, 14 px wider.
+fn new_menu_overflow() -> Box<dyn PageState> {
+    Box::new(Demo {
+        new_menu: true,
+        ..Demo::new(numbered(12), Some(1))
+    })
+}
+
 fn empty() -> Box<dyn PageState> {
     Box::new(Demo::new(Vec::new(), None))
 }
@@ -430,7 +504,68 @@ const HOVER_THIRD: Step = Step {
     events: &[Ev::PointerAt(tab_mid(2), MID_Y)],
 };
 
+/// The new-tab button's arrow, by id: the strip's scope, the button, its arrow part.
+const NEW_ARROW_PATH: &[&str] = &["strip", "new", "arrow"];
+
 const SCENES: &[UiScene] = &[
+    // The new-tab button with its arrow, at rest.
+    UiScene {
+        id: "tab-strip-new-menu",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: new_menu,
+        script: &[],
+        capture_ms: 0,
+        expect: Expect::Settled,
+    },
+    UiScene {
+        id: "tab-strip-new-menu-hover-arrow",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: new_menu,
+        script: &[Step {
+            at_ms: 100,
+            events: &[Ev::PointerOver(NEW_ARROW_PATH)],
+        }],
+        capture_ms: 600,
+        expect: Expect::Settled,
+    },
+    // A click on the arrow: the page opens its menu under it, the arrow stays in its open fill.
+    UiScene {
+        id: "tab-strip-new-menu-open",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: new_menu,
+        script: &[
+            Step {
+                at_ms: 100,
+                events: &[Ev::PointerOver(NEW_ARROW_PATH)],
+            },
+            Step {
+                at_ms: 200,
+                events: &[Ev::Click],
+            },
+            Step {
+                at_ms: 500,
+                events: &[],
+            },
+            Step {
+                at_ms: 700,
+                events: &[],
+            },
+        ],
+        capture_ms: 1100,
+        expect: Expect::Settled,
+    },
+    UiScene {
+        id: "tab-strip-new-menu-overflow",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: new_menu_overflow,
+        script: &[],
+        capture_ms: 600,
+        expect: Expect::Settled,
+    },
     UiScene {
         id: "tab-strip-rest",
         scale: 2.0,

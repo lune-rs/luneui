@@ -4364,6 +4364,25 @@ mod m10 {
             },
             &TabStripExtras::new().with_attention(&[TabKey(2)]),
         );
+        // The same strip with the new-tab arrow, its menu open: the chevron and the open arrow's
+        // fill come from the theme.
+        ui.tab_strip_report(
+            "strip-menu",
+            Rect::new(300.0, 210.0, 400.0, 32.0),
+            &tabs,
+            &TabStripOptions {
+                active: Some(TabKey(1)),
+                panel_focused: true,
+                busy: None,
+                busy_tone: Tone::Neutral,
+                card: Rect::new(300.0, 210.0, 400.0, 80.0),
+                name: "Documents menu",
+                header_tint: None,
+            },
+            &TabStripExtras::new()
+                .with_new_menu("New tab menu")
+                .with_new_menu_open(true),
+        );
         // The inbox: its header with the action, an unread row with the attention dot and a read one.
         ui.message_list_header(
             "inbox-header",

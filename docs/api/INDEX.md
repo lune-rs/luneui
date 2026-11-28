@@ -12,7 +12,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 
 ### `lune-ui-core` (`lune_ui_core`)
 
-107 modules, 1201 items. Left out and counted: 3805 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5481 items of the omitted impls, 1457 items of the trait impls shown as one line, 2550 synthetic impls.
+107 modules, 1203 items. Left out and counted: 3814 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5494 items of the omitted impls, 1461 items of the trait impls shown as one line, 2556 synthetic impls.
 
 | Module | Items |
 | --- | --- |
@@ -110,7 +110,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::steps`](lune-ui-core/widgets/steps.md) | 10 |
 | [`lune_ui_core::widgets::swipe_actions`](lune-ui-core/widgets/swipe_actions.md) | 4 |
 | [`lune_ui_core::widgets::tab_bar`](lune-ui-core/widgets/tab_bar.md) | 3 |
-| [`lune_ui_core::widgets::tab_strip`](lune-ui-core/widgets/tab_strip.md) | 29 |
+| [`lune_ui_core::widgets::tab_strip`](lune-ui-core/widgets/tab_strip.md) | 31 |
 | [`lune_ui_core::widgets::table`](lune-ui-core/widgets/table.md) | 18 |
 | [`lune_ui_core::widgets::text_area`](lune-ui-core/widgets/text_area.md) | 1 |
 | [`lune_ui_core::widgets::text_lines`](lune-ui-core/widgets/text_lines.md) | 3 |
@@ -933,6 +933,7 @@ Every top-level item of the four owning crates, by name.
 - [`NavResponse`](lune-ui-core/widgets/nav_item.md#struct.NavResponse) - struct, `lune_ui_core::widgets::nav_item`
 - [`NavStackResponse`](lune-ui-core/widgets/nav_stack.md#struct.NavStackResponse) - struct, `lune_ui_core::widgets::nav_stack`
 - [`NavState`](lune-ui-core/widgets/nav_item.md#struct.NavState) - struct, `lune_ui_core::widgets::nav_item`
+- [`NEW_ARROW`](lune-ui-core/widgets/tab_strip.md#constant.NEW_ARROW) - constant, `lune_ui_core::widgets::tab_strip`
 - [`NEW_GLYPH`](lune-ui-core/widgets/tab_strip.md#constant.NEW_GLYPH) - constant, `lune_ui_core::widgets::tab_strip`
 - [`NEW_SIZE`](lune-ui-core/widgets/tab_strip.md#constant.NEW_SIZE) - constant, `lune_ui_core::widgets::tab_strip`
 - [`Node`](lune-ui-core/access.md#struct.Node) - struct, `lune_ui_core::access`
@@ -1316,6 +1317,7 @@ Every top-level item of the four owning crates, by name.
 - [`TabSpan`](lune-ui-core/chrome.md#struct.TabSpan) - struct, `lune_ui_core::chrome`
 - [`TabStripExtras`](lune-ui-core/widgets/tab_strip.md#struct.TabStripExtras) - struct, `lune_ui_core::widgets::tab_strip`
 - [`TabStripOptions`](lune-ui-core/widgets/tab_strip.md#struct.TabStripOptions) - struct, `lune_ui_core::widgets::tab_strip`
+- [`TabStripReport`](lune-ui-core/widgets/tab_strip.md#struct.TabStripReport) - struct, `lune_ui_core::widgets::tab_strip`
 - [`TabStripResponse`](lune-ui-core/widgets/tab_strip.md#struct.TabStripResponse) - struct, `lune_ui_core::widgets::tab_strip`
 - [`TAG_PAD_X`](lune-ui-core/widgets/kanban_board.md#constant.TAG_PAD_X) - constant, `lune_ui_core::widgets::kanban_board`
 - [`TAG_PAD_Y`](lune-ui-core/widgets/kanban_board.md#constant.TAG_PAD_Y) - constant, `lune_ui_core::widgets::kanban_board`
