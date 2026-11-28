@@ -201,9 +201,10 @@ impl<'a> SplitButton<'a> {
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct SplitButtonResponse {
-    /// The main part's response.
+    /// The main part's response; its `clicked` is the activation, as `main_clicked`.
     pub main: Response,
-    /// The arrow's response; `None` with the arrow hidden.
+    /// The arrow's response; `None` with the arrow hidden. Its `clicked` is the activation (click,
+    /// Enter or Space); Alt+Down opens the menu without setting it.
     pub arrow: Option<Response>,
     /// The main part was activated: a pointer click, Enter or Space while focused, or the
     /// accessibility default action.
@@ -494,6 +495,10 @@ impl Ui<'_> {
         }
         self.node(node);
 
+        // `clicked` of each part means "activated", keys included, as with the arrow hidden.
+        let (mut main, mut arrow) = (main, arrow);
+        main.clicked = main_clicked;
+        arrow.clicked |= arrow_keyed;
         SplitButtonResponse {
             main,
             arrow: Some(arrow),

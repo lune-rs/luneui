@@ -51,6 +51,10 @@ fn footer() -> Box<dyn PageState> {
     Box::new(Sheet::new(Layout::Footer))
 }
 
+/// How far the focal button lies from the card's inner edge: the menu's right edge is on the
+/// arrow's, so the button sits far enough in for the menu's width to fit inside the card.
+const FOCAL_X: f32 = 200.0;
+
 const JOINED: usize = 0;
 const SEPARATE: usize = 1;
 const HIDDEN: usize = 2;
@@ -125,10 +129,13 @@ impl PageState for Sheet {
         let (x, y) = (card.x + 24.0, card.y + 24.0);
         heading(ui, "SPLIT BUTTON", x, y);
         let focal = match self.layout {
-            Layout::Sheet => Rect::new(x, y + 24.0, 0.0, 28.0),
+            Layout::Sheet => {
+                caption(ui, "Focal button (the knob)", x, y + 30.0);
+                Rect::new(x + FOCAL_X, y + 24.0, 0.0, 28.0)
+            }
             Layout::Low => {
                 let area = stage.area(ui);
-                Rect::new(x, area.bottom() - 72.0, 0.0, 32.0)
+                Rect::new(x + FOCAL_X, area.bottom() - 72.0, 0.0, 32.0)
             }
             Layout::Footer => {
                 self.footer(ui, x, y);

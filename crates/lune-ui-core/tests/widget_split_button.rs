@@ -297,6 +297,7 @@ fn enter_and_space_activate_the_focused_part() {
             r2.main_clicked && r2.menu.is_none(),
             "{k:?} on the main part"
         );
+        assert!(r2.main.clicked, "{k:?}: main.clicked is the activation too");
         assert!(!r.main_clicked);
         key(&mut h, NamedKey::Tab);
         let (_, _, out) = show(&mut h, 30, R, &joined());
@@ -304,6 +305,8 @@ fn enter_and_space_activate_the_focused_part() {
         key(&mut h, k);
         let (_, r3, _) = show(&mut h, 40, R, &joined());
         assert!(!r3.main_clicked, "{k:?} on the arrow");
+        assert!(!r3.main.clicked);
+        assert!(r3.arrow.as_ref().is_some_and(|a| a.clicked));
         assert_eq!(r3.menu, r3.arrow_rect);
         let (_, r4, _) = show(&mut h, 50, R, &joined());
         assert_eq!(r4.menu, None, "once per press");

@@ -210,11 +210,12 @@ Source: `crates/lune-ui-core/src/widgets/split_button.rs:203`
 
 - <a id="structfield.SplitButtonResponse.main"></a>`pub main: Response`
 
-  The main part's response.
+  The main part's response; its `clicked` is the activation, as `main_clicked`.
 
 - <a id="structfield.SplitButtonResponse.arrow"></a>`pub arrow: Option<Response>`
 
-  The arrow's response; `None` with the arrow hidden.
+  The arrow's response; `None` with the arrow hidden. Its `clicked` is the activation (click,
+  Enter or Space); Alt+Down opens the menu without setting it.
 
 - <a id="structfield.SplitButtonResponse.main_clicked"></a>`pub main_clicked: bool`
 
@@ -255,7 +256,7 @@ Where the menu of a split button whose arrow is at `anchor` opens: below (above 
 `opens_up`), its right edge on the arrow's, 4 px away; [`place`](popover.md#fn.place) flips
 it by room. Pass it as [`MenuOptions::place`](menu.md#structfield.MenuOptions.place).
 
-Source: `crates/lune-ui-core/src/widgets/split_button.rs:224`
+Source: `crates/lune-ui-core/src/widgets/split_button.rs:225`
 
 <a id="fn.width"></a>
 ### Function `width`
@@ -267,7 +268,7 @@ pub fn width<H: Copy + PartialEq>(p: &mut Painter<'_, H>, b: &SplitButton<'_>, h
 The width `b` needs at `height`: an icon-only main part is `height` wide, a labelled one is the
 button's width for its label and glyph; the arrow adds `gap + arrow_width` when `menu` is set.
 
-Source: `crates/lune-ui-core/src/widgets/split_button.rs:235`
+Source: `crates/lune-ui-core/src/widgets/split_button.rs:236`
 
 ## Constants
 
