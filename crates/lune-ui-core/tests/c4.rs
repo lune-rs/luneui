@@ -3970,7 +3970,7 @@ mod m10 {
     use lune_ui_core::widgets::filter_bar::FilterOptions;
     use lune_ui_core::widgets::message_list::{HEADER_HEIGHT, MessageListOptions, MessageRow};
     use lune_ui_core::widgets::progress::ProgressOptions;
-    use lune_ui_core::widgets::radio_group::RadioOption;
+    use lune_ui_core::widgets::radio_group::{RadioChoice, RadioOption};
     use lune_ui_core::widgets::ring_gauge::{RingGaugeOptions, RingSegment};
     use lune_ui_core::widgets::slider::SliderOptions;
     use lune_ui_core::widgets::sparkline::{SparkStyle, SparklineOptions};
@@ -4326,6 +4326,19 @@ mod m10 {
             &RADIOS,
             &mut ex.radio,
             "Size",
+        );
+        // A described group: the description line is `fg_tertiary`, the disabled row too.
+        ui.radio_group_with(
+            "radio-described",
+            Rect::new(560.0, 320.0, 240.0, 0.0),
+            &[
+                RadioChoice::new(1, "Small").with_description("Fits the narrow layout"),
+                RadioChoice::new(2, "Medium")
+                    .with_description("Fits the wide layout")
+                    .with_enabled(false),
+            ],
+            &mut ex.radio,
+            "Fit",
         );
         ui.star_rating("stars", (500.0, 60.0), &mut ex.stars, 5, "Rating");
         ui.slider(

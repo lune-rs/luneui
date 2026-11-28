@@ -12,7 +12,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 
 ### `lune-ui-core` (`lune_ui_core`)
 
-107 modules, 1203 items. Left out and counted: 3814 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5494 items of the omitted impls, 1461 items of the trait impls shown as one line, 2556 synthetic impls.
+107 modules, 1207 items. Left out and counted: 3823 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5507 items of the omitted impls, 1465 items of the trait impls shown as one line, 2562 synthetic impls.
 
 | Module | Items |
 | --- | --- |
@@ -86,7 +86,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::popover`](lune-ui-core/widgets/popover.md) | 7 |
 | [`lune_ui_core::widgets::progress`](lune-ui-core/widgets/progress.md) | 19 |
 | [`lune_ui_core::widgets::pull_to_refresh`](lune-ui-core/widgets/pull_to_refresh.md) | 3 |
-| [`lune_ui_core::widgets::radio_group`](lune-ui-core/widgets/radio_group.md) | 14 |
+| [`lune_ui_core::widgets::radio_group`](lune-ui-core/widgets/radio_group.md) | 18 |
 | [`lune_ui_core::widgets::ring_gauge`](lune-ui-core/widgets/ring_gauge.md) | 5 |
 | [`lune_ui_core::widgets::row`](lune-ui-core/widgets/row.md) | 15 |
 | [`lune_ui_core::widgets::scroll_area`](lune-ui-core/widgets/scroll_area.md) | 19 |
@@ -452,6 +452,8 @@ Every top-level item of the four owning crates, by name.
 - [`DEFAULTS`](lune-ui-core/strings.md#constant.DEFAULTS) - constant, `lune_ui_core::strings`
 - [`DESC_GAP`](lune-ui-core/widgets/row.md#constant.DESC_GAP) - constant, `lune_ui_core::widgets::row`
 - [`DESC_LINE`](lune-ui-core/widgets/row.md#constant.DESC_LINE) - constant, `lune_ui_core::widgets::row`
+- [`DESCRIBED_ROW_HEIGHT`](lune-ui-core/widgets/radio_group.md#constant.DESCRIBED_ROW_HEIGHT) - constant, `lune_ui_core::widgets::radio_group`
+- [`DESCRIPTION_LINE`](lune-ui-core/widgets/radio_group.md#constant.DESCRIPTION_LINE) - constant, `lune_ui_core::widgets::radio_group`
 - [`DesktopPoint`](lune-ui-core/desktop.md#struct.DesktopPoint) - struct, `lune_ui_core::desktop`
 - [`DesktopRect`](lune-ui-core/desktop.md#struct.DesktopRect) - struct, `lune_ui_core::desktop`
 - [`DETAIL_TOP`](lune-ui-core/widgets/toast.md#constant.DETAIL_TOP) - constant, `lune_ui_core::widgets::toast`
@@ -661,6 +663,7 @@ Every top-level item of the four owning crates, by name.
 - [`height`](lune-ui-core/widgets/code_block.md#fn.height) - function, `lune_ui_core::widgets::code_block`
 - [`height`](lune-ui-core/widgets/list_row.md#fn.height) - function, `lune_ui_core::widgets::list_row`
 - [`height`](lune-ui-core/widgets/message_list.md#fn.height) - function, `lune_ui_core::widgets::message_list`
+- [`height`](lune-ui-core/widgets/radio_group.md#fn.height) - function, `lune_ui_core::widgets::radio_group`
 - [`HEIGHT_INDETERMINATE`](lune-ui-core/widgets/progress.md#constant.HEIGHT_INDETERMINATE) - constant, `lune_ui_core::widgets::progress`
 - [`Heights`](lune-ui-core/widgets/virtual_list.md#enum.Heights) - enum, `lune_ui_core::widgets::virtual_list`
 - [`HIGHLIGHT`](lune-ui-core/widgets/pie_chart.md#constant.HIGHLIGHT) - constant, `lune_ui_core::widgets::pie_chart`
@@ -1064,6 +1067,7 @@ Every top-level item of the four owning crates, by name.
 - [`Primary`](lune-ui-core/input.md#enum.Primary) - enum, `lune_ui_core::input`
 - [`printable`](lune-ui-core/input.md#fn.printable) - function, `lune_ui_core::input`
 - [`ProgressOptions`](lune-ui-core/widgets/progress.md#struct.ProgressOptions) - struct, `lune_ui_core::widgets::progress`
+- [`RadioChoice`](lune-ui-core/widgets/radio_group.md#struct.RadioChoice) - struct, `lune_ui_core::widgets::radio_group`
 - [`RadioLook`](lune-ui-core/widgets/radio_group.md#struct.RadioLook) - struct, `lune_ui_core::widgets::radio_group`
 - [`RadioOption`](lune-ui-core/widgets/radio_group.md#struct.RadioOption) - struct, `lune_ui_core::widgets::radio_group`
 - [`RadioState`](lune-ui-core/widgets/radio_group.md#struct.RadioState) - struct, `lune_ui_core::widgets::radio_group`

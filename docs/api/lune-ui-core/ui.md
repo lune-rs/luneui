@@ -1211,6 +1211,25 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   [`Ui::with_enabled`](ui.md#method.Ui.with_enabled)) the group changes nothing and reports nothing; a disabled option is
   skipped by the arrows.
 
+- <a id="method.Ui.radio_group_with"></a>
+
+  ```rust
+  pub fn radio_group_with(
+      &mut self,
+      key: impl Hash,
+      rect: Rect,
+      choices: &[RadioChoice<'_>],
+      selected: &mut u64,
+      name: &str,
+  ) -> Response
+  ```
+
+  A radio group over [`RadioChoice`](widgets/radio_group.md#struct.RadioChoice)s, as [`Ui::radio_group`](ui.md#method.Ui.radio_group) with a description line under
+  the title of each choice that has one: a row is [`ROW_HEIGHT`](widgets/radio_group.md#constant.ROW_HEIGHT) high, or
+  [`DESCRIBED_ROW_HEIGHT`](widgets/radio_group.md#constant.DESCRIBED_ROW_HEIGHT) when it has a description, and the rows stack from the top left
+  of `rect` (its height is ignored; the group's rect is [`height`](widgets/radio_group.md#fn.height) tall). The selection,
+  keys and disabled handling are those of [`Ui::radio_group`](ui.md#method.Ui.radio_group).
+
 `impl Ui<'_>`
 
 - <a id="method.Ui.ring_gauge"></a>`pub fn ring_gauge(&mut self, key: impl Hash, rect: Rect, opts: &RingGaugeOptions<'_>)`

@@ -5,7 +5,7 @@ use lune_ui::input::NamedKey;
 use lune_ui::motion::MotionTier;
 use lune_ui::paint::{Rect, Xform};
 use lune_ui::ui::Ui;
-use lune_ui::widgets::radio_group::{RadioLook, RadioOption, RadioState, paint};
+use lune_ui::widgets::radio_group::{RadioChoice, RadioLook, RadioOption, RadioState, paint};
 
 use super::{card, heading, on_card};
 use crate::page::Stage;
@@ -32,6 +32,10 @@ fn live() -> Box<dyn PageState> {
 
 fn specimens() -> Box<dyn PageState> {
     Box::new(Specimens)
+}
+
+fn described() -> Box<dyn PageState> {
+    Box::new(Described)
 }
 
 /// The card's content corner (the card sits at (10, 34), the content 24 px inside it).
@@ -156,12 +160,47 @@ impl PageState for Specimens {
     }
 }
 
+/// Choices with a description line under the title: the middle one is plain, the last disabled.
+struct Described;
+
+impl PageState for Described {
+    fn draw(&mut self, ui: &mut Ui<'_>, stage: &Stage) {
+        let card = card(ui, stage, "Radio group described");
+        let (ox, oy) = (card.x + 24.0, card.y + 24.0);
+        heading(ui, "RADIO DESCRIBED", ox, oy);
+        let choices = [
+            RadioChoice::new(1, "Compact").with_description("Fits the narrow layout"),
+            RadioChoice::new(2, "Comfortable"),
+            RadioChoice::new(3, "Spacious")
+                .with_description("Needs the wide layout")
+                .with_enabled(false),
+        ];
+        let mut selected = 1;
+        ui.radio_group_with(
+            "described",
+            on_card(card, GROUP),
+            &choices,
+            &mut selected,
+            "Density",
+        );
+    }
+}
+
 const SCENES: &[UiScene] = &[
     UiScene {
         id: "radio-group-states",
         scale: 2.0,
         tier: MotionTier::Full,
         state: specimens,
+        script: &[],
+        capture_ms: 0,
+        expect: Expect::Settled,
+    },
+    UiScene {
+        id: "radio-group-described",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: described,
         script: &[],
         capture_ms: 0,
         expect: Expect::Settled,
