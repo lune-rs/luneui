@@ -11,7 +11,7 @@ summary: Glass context menu with open and close motion
 
 ## What it is
 
-`Ui::menu` and `Ui::menu_with` over `MenuRow`, built from Luneium's ContextMenu.css and Popup.css; `menu_open_anim` and `menu_close_anim` drive its motion (`MENU_IN`, `MENU_OUT`). Rows are `Item`, `Entry(MenuItem)` (disabled, danger, chevron), `Header` and `Separator` [D141]; `MenuPlace` opens the menu at a point or next to an anchor [D142]. The Painter-API `menu` with `MenuEntry` stays for the legacy scenes. `menu_rows` is the row frame the flyout shares.
+`Ui::menu` and `Ui::menu_with` over `MenuRow`, built from Luneium's ContextMenu.css and Popup.css; `menu_open_anim` and `menu_close_anim` drive its motion (`MENU_IN`, `MENU_OUT`). Rows are `Item`, `Entry(MenuItem)` (disabled, danger, chevron), `Header` and `Separator` [D141]; `MenuPlace` opens the menu at a point or next to an anchor [D142]. The Painter-API `menu` with `MenuEntry` stays for the legacy scenes. `menu_rows` is the row frame the flyout shares. `Ui::menu_lines` takes `MenuLine`s: any `MenuRow`, an `Entry` with `MenuItemExtras` (a leading `MenuMark`) or a `Section` label [D447].
 
 ## Needs
 
@@ -21,6 +21,7 @@ summary: Glass context menu with open and close motion
 - Wane — Variants: plain; with a two-line header (`__header`: name with a status dot, status line); danger item (`c-menu__item--danger`, `--err` text; Quit Wane); chevron hints (submenu); shortcut hints (11 px quaternary) (R-overlay-1)
 - Wane — States: item rest; hover (`--popup-item-hover`); pressed (`--popup-item-pressed`); disabled (`--menu-disabled`); menu opening and closing (motion below). (R-overlay-1)
 - Wane — Sizes: Min width 190, padding 5, radius 9 (`--radius-menu`), 1 px `--popup-border-soft` (white at .08; user, 2026-11-04), fill `--menu-glass` (rgb 44 44 44 / .616); items 28 high, radius 4, padding 0 8, label 12 (`--font-menu`), icon slot 14 (13 px glyph), hint 11; separator slot 11 high with a 1 px line. (R-overlay-1)
+- Luneterm — Profile picker: a one-line section label over a group of rows ("OPEN IN") and a coloured mark with a letter in place of an item's glyph, a dashed outline where no colour is chosen [D447].
 - Wane — Behaviour: Opens at the pointer; click or Enter picks an item; Esc or an outside click closes. Motion: open .18 s ease-out from 4 px lower at 97%, close .12 s ease-in to 2 px lower at 98%, origin top-left (menu.rs:21-22). Arrow keys and shortcut routing are requirements, not mocked. (R-overlay-1)
 
 ## Existing code
@@ -56,6 +57,8 @@ Conflicts (winner):
 - Icon: 13 px glyph in a 14 px slot 8 px in from the row, `menu_text_tertiary` [R crates/lune-ui-core/src/widgets/menu.rs:126-128, crates/lune-ui-core/src/theme.rs:73]; label 8 px after the slot, 12 px, `menu_text_primary` [R crates/lune-ui-core/src/widgets/menu.rs:76,130-133, crates/lune-ui-core/src/theme.rs:72].
 - Shortcut hint: `font_s` 11 px, `menu_text_quaternary` #FFFFFF66, right-aligned 8 px in [R crates/lune-ui-core/src/widgets/menu.rs:77,135-138, crates/lune-ui-core/src/theme.rs:74,82].
 - Separator: 11 high; 1 px line at +5, inset 2 px each side, `menu_separator` #FFFFFF22 [R crates/lune-ui-core/src/widgets/menu.rs:145-156, crates/lune-ui-core/src/theme.rs:77].
+- Section label (`MenuLine::Section`): `menu::SECTION` 24 high; text `font_s` medium `menu_text_tertiary`, drawn as given (the app passes capitals; the toolkit maps no case), 8 px in from the row (the icon slot's left), centred on the row; it widens the panel like an item (`2 × 6 + 8 + text + 8`) [D447].
+- Leading mark (`MenuItemExtras::mark`): a `menu::MARK` 16 square, radius `MARK_RADIUS` 4, centred on the icon slot (`row.x + 15`, row centre), in place of the glyph; the label does not move. Filled: the app's colour, the letter `font_s` medium in `MenuMark::ink` or `Theme::on_accent`. Empty (`fill: None`): a 1 px dashed outline (2 on, 2 off) in `menu_text_quaternary`, the letter in `menu_text_tertiary`. Disabled: the empty form in `menu_text_disabled`, letter too [D447].
 - Lunegit's icon size 14 for every MenuItem icon [L src/Lunegit.Desktop/Themes/MenuResources.axaml:13-16] matches the 14 px slot.
 
 ### States
@@ -66,6 +69,7 @@ Conflicts (winner):
 | item hover | fill `menu_item_hover` (only while `interactive`) | [R crates/lune-ui-core/src/widgets/menu.rs:123-124] |
 | item pressed | fill `menu_item_pressed` #FFFFFF23 while held, in place of the hover fill, also dragged off the row; gives way when a key lights another row | [L src/Lunegit.Desktop/App.axaml:808-810], [D141] |
 | item disabled | text, glyph, hint and chevron `menu_text_disabled` #FFFFFF58, no fill; blocks, takes nothing | [L src/Lunegit.Desktop/App.axaml:802-806], [D141] |
+| item with a mark, disabled | the dashed outline and the letter in `menu_text_disabled`, as the rest of the row | [D447] |
 | item danger | text and glyph `err` | [W docs/ui/mocks/css/components.css:383], [D141] |
 | focus-visible | the highlight: the hover fill on the lit row, no ring | [D141] |
 | menu opening | alpha, offset and scale from `menu_open_anim` | [R crates/lune-ui-core/src/widgets/menu.rs:46-49,102-108] |
@@ -103,7 +107,7 @@ Never animated: the rows themselves, the pressed fill, and the panel's size (the
 ### Accessibility
 
 - Role `menu`, named by `MenuOptions.name`, else `luneui.menu.name`; each item `menu-item` with name = item text and description = shortcut text [D142] [infra.accessibility].
-- A header is `static-text`: name = its name, description = its status line.
+- A header is `static-text`: name = its name, description = its status line. A section label is `static-text` named its text, with no `focusable` state [D447].
 - Item states: `focusable`, `focused`; a disabled item is `disabled`, with no `focusable` and no action. In a disabled scope every node is [infra.accessibility].
 - Actions: default (Enter, click), dismiss (Esc) [infra.accessibility].
 - Separators and the glyph are not nodes. Live region: none.
@@ -119,6 +123,7 @@ Never animated: the rows themselves, the pressed fill, and the panel's size (the
 - `menu-closing`: t = 60 ms (half of MENU_OUT, 120 ms).
 - `menu-keyboard`: a keyboard open, Down twice: the third row lit.
 - `menu-variants`: header, separator, a plain, a disabled and a danger row, chevrons on an enabled and a disabled row.
+- `menu-sections-marks`: an anchored menu with an item, a separator, a section label "OPEN IN", three swatch entries with letters, an empty mark and a disabled swatch, settled [D447].
 - `menu-pressed`: held on the third row, #FFFFFF23.
 - `menu-anchored`: under its button, `Side::Bottom`, `PlaceAlign::Start`, gap 4.
 - `menu-anchored-flipped`: the same near the window's bottom, flipped above.
@@ -142,6 +147,7 @@ Never animated: the rows themselves, the pressed fill, and the panel's size (the
 
 - Milestone: M4 (retrofit), M7 (variants, keyboard, anchored menus).
 - Depends on: core.ui, core.focus, infra.accessibility, motion.transitions, render.blur.
+- Lines (D447): tests `crates/lune-ui-core/tests/widget_menu.rs::a_menu_of_row_lines_records_what_menu_with_records, crates/lune-ui-core/tests/widget_menu.rs::menu_lines_size_is_menu_size_and_a_wide_section_widens_the_menu, crates/lune-ui-core/tests/widget_menu.rs::the_keys_skip_a_section, crates/lune-ui-core/tests/widget_menu.rs::a_click_on_a_section_picks_nothing_and_does_not_dismiss, crates/lune-ui-core/tests/widget_menu.rs::a_swatch_mark_is_a_filled_square_with_its_letter_in_place_of_the_glyph, crates/lune-ui-core/tests/widget_menu.rs::the_exit_painter_keeps_the_mark_and_the_section`; page `menu`.
 - Done (D47, M11): tests `crates/lune-ui-core/tests/widget_menu.rs::a_click_picks_the_item_once_and_a_separator_cannot_be_picked, crates/lune-ui-core/tests/widget_menu.rs::escape_and_an_outside_press_dismiss_and_the_press_reaches_nothing, crates/lune-ui-core/tests/widget_menu.rs::a_closing_menu_hits_nothing, crates/lune-ui-core/tests/widget_menu.rs::down_and_up_wrap_and_skip_disabled_rows_header_and_separators, crates/lune-ui-core/tests/widget_menu.rs::at_scale_2_the_panel_is_380_wide_with_radius_18_rows_56_high_and_separators_22, crates/lune-ui-core/tests/widget_menu.rs::the_curves_conform_under_every_tier_and_opacity_is_monotone_through_the_ui, crates/lune-ui-core/tests/widget_menu.rs::exit_retention_is_120_ms_full_120_reduced_and_none_off, crates/lune-ui-core/tests/widget_menu.rs::the_semantic_tree_has_a_menu_of_menu_items, crates/lune-ui-core/tests/widget_menu.rs::a_disabled_scope_takes_the_keys_picks_nothing_and_marks_every_node`; page `menu`; unverified here: the OS tray menu surface (`platform.tray-icon`); the menu in a window of its own is `overlay.menu-window` (`Ui::menu_window`, `docked-panels-menu`).
 
 ## Open questions

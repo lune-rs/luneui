@@ -136,10 +136,147 @@ impl<'s, H> From<&MenuEntry<'s, H>> for MenuRow<'s> {
     }
 }
 
+/// The leading mark of a menu item: a rounded square of colour with an optional letter, drawn
+/// in the item's icon slot in place of its glyph. A filled mark is a swatch (a profile's
+/// colour); an empty one is a dashed outline (no colour chosen). Build it with [`Self::swatch`]
+/// or [`Self::empty`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub struct MenuMark<'s> {
+    /// The square's fill; `None` draws the dashed outline instead. A disabled item draws the
+    /// outline whatever this is.
+    pub fill: Option<Rgba>,
+    /// A short text centred in the square; empty draws none.
+    pub letter: &'s str,
+    /// The letter's colour on a filled mark; `None` is `Theme::on_accent`. An outlined mark
+    /// draws its letter in the menu's tertiary text colour and ignores this.
+    pub ink: Option<Rgba>,
+}
+
+impl<'s> MenuMark<'s> {
+    /// A square filled with `fill`, with no letter.
+    #[must_use]
+    pub fn swatch(fill: Rgba) -> Self {
+        Self {
+            fill: Some(fill),
+            letter: "",
+            ink: None,
+        }
+    }
+
+    /// A dashed outline with no fill and no letter.
+    #[must_use]
+    pub fn empty() -> Self {
+        Self {
+            fill: None,
+            letter: "",
+            ink: None,
+        }
+    }
+
+    /// The same mark with `letter` centred in it.
+    #[must_use]
+    pub fn with_letter(mut self, letter: &'s str) -> Self {
+        self.letter = letter;
+        self
+    }
+
+    /// The same mark with its letter in `ink` (on a filled mark).
+    #[must_use]
+    pub fn with_ink(mut self, ink: Rgba) -> Self {
+        self.ink = Some(ink);
+        self
+    }
+}
+
+/// What a [`MenuLine::Entry`] has besides its [`MenuItem`]. New per-item fields land here, so
+/// `MenuItem` itself never changes.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[non_exhaustive]
+pub struct MenuItemExtras<'s> {
+    /// A leading mark that replaces the item's glyph.
+    pub mark: Option<MenuMark<'s>>,
+}
+
+impl<'s> MenuItemExtras<'s> {
+    /// No extras: the item draws as a [`MenuRow::Entry`] does.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The same extras with a leading `mark`.
+    #[must_use]
+    pub fn with_mark(mut self, mark: MenuMark<'s>) -> Self {
+        self.mark = Some(mark);
+        self
+    }
+}
+
+/// One line of a menu drawn by [`Ui::menu_lines`]: every [`MenuRow`], an item with extras, or a
+/// section label. `picked` is an index into the lines.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
+pub enum MenuLine<'s> {
+    /// A row as [`Ui::menu_with`] draws it.
+    Row(MenuRow<'s>),
+    /// An item with its extras: it behaves as [`MenuRow::Entry`] does for keys, highlight and
+    /// pick.
+    Entry(MenuItem<'s>, MenuItemExtras<'s>),
+    /// A one-line label over the rows under it, drawn as given ([`SECTION`] high): never lit,
+    /// picked or focused, skipped by the keys, read as text.
+    Section(&'s str),
+}
+
+impl<'s> From<MenuRow<'s>> for MenuLine<'s> {
+    fn from(row: MenuRow<'s>) -> Self {
+        MenuLine::Row(row)
+    }
+}
+
+impl<'s> MenuLine<'s> {
+    /// The item this line is, if it is one.
+    fn item(&self) -> Option<MenuItem<'s>> {
+        match *self {
+            MenuLine::Row(row) => row.item(),
+            MenuLine::Entry(item, _) => Some(item),
+            MenuLine::Section(_) => None,
+        }
+    }
+
+    /// The leading mark of an item line.
+    fn mark(&self) -> Option<MenuMark<'s>> {
+        match *self {
+            MenuLine::Entry(_, extras) => extras.mark,
+            MenuLine::Row(_) | MenuLine::Section(_) => None,
+        }
+    }
+
+    fn height(&self) -> f32 {
+        match self {
+            MenuLine::Row(row) => row.height(),
+            MenuLine::Entry(..) => ROW,
+            MenuLine::Section(_) => SECTION,
+        }
+    }
+}
+
+/// The lines of `rows`, each [`MenuLine::Row`]: how every row-taking function reaches the line
+/// code, so a menu of rows draws as it always did.
+pub(crate) fn lines_of<'s>(rows: &[MenuRow<'s>]) -> Vec<MenuLine<'s>> {
+    rows.iter().copied().map(MenuLine::Row).collect()
+}
+
 /// The inset of a menu's rows from its panel.
 pub(crate) const PAD: f32 = 6.0;
 const ROW: f32 = 28.0;
 const SEP: f32 = 11.0;
+/// A section label's height.
+pub const SECTION: f32 = 24.0;
+/// The side of an item's leading mark, centred on the icon slot.
+pub const MARK: f32 = 16.0;
+/// The corner radius of a leading mark.
+pub const MARK_RADIUS: f32 = 4.0;
 /// A header row's height: 6 px of padding around a 20 px and a 16 px line.
 pub const HEADER: f32 = 48.0;
 const HEADER_PAD: f32 = 6.0;
@@ -201,6 +338,14 @@ fn header_specs(theme: &crate::theme::Theme, name: &str, status: &str) -> (Spec,
     )
 }
 
+/// A section label's text: the small size, medium weight, in the tertiary menu colour.
+fn section_spec(theme: &crate::theme::Theme, text: &str) -> Spec {
+    Spec::plain(
+        text,
+        Style::ui(theme.font_s, theme.menu_text_tertiary).medium(),
+    )
+}
+
 /// Sizes a menu of `rows` and places it at `at`, kept inside the window (flipped above `at` near
 /// the bottom edge).
 pub fn menu_layout<H: Copy + PartialEq>(
@@ -215,12 +360,28 @@ pub fn menu_layout<H: Copy + PartialEq>(
 /// rows and the padding. [`menu_layout_at`] places a panel of this size; a menu in its own window
 /// ([`Ui::menu_window`]) is the window's size.
 pub fn menu_size<H: Copy + PartialEq>(p: &mut Painter<'_, H>, rows: &[MenuRow<'_>]) -> (f32, f32) {
+    size_of_lines(p, &lines_of(rows))
+}
+
+/// The size of a menu of `lines`, as [`menu_size`] gives for rows: a section label widens the
+/// menu to `2 * 6 + 8 + text + 8`. [`Ui::menu_lines`] places a panel of this size.
+pub fn menu_lines_size<H: Copy + PartialEq>(
+    p: &mut Painter<'_, H>,
+    lines: &[MenuLine<'_>],
+) -> (f32, f32) {
+    size_of_lines(p, lines)
+}
+
+fn size_of_lines<H: Copy + PartialEq>(
+    p: &mut Painter<'_, H>,
+    lines: &[MenuLine<'_>],
+) -> (f32, f32) {
     let t = p.theme;
     let label_style = Style::ui(12.0, t.menu_text_primary);
     let hint_style = Style::ui(t.font_s, t.menu_text_quaternary);
     let mut w: f32 = 190.0;
     let mut h = 2.0 * PAD;
-    for e in rows {
+    for e in lines {
         h += e.height();
         if let Some(item) = e.item() {
             let tw = p.measure(&Spec::plain(item.text, label_style)).0;
@@ -236,20 +397,24 @@ pub fn menu_size<H: Copy + PartialEq>(p: &mut Painter<'_, H>, rows: &[MenuRow<'_
                 (false, false) => 16.0 + hint_w,
             };
             w = w.max(2.0 * PAD + 8.0 + 14.0 + 8.0 + tw + sw + 8.0);
-        } else if let MenuRow::Header { name, status, .. } = e {
+        } else if let MenuLine::Row(MenuRow::Header { name, status, .. }) = e {
             let (name, status) = header_specs(&t, name, status);
             let nw = status_dot::SIZE + status_dot::GAP + p.measure(&name).0;
             let content = nw.max(p.measure(&status).0);
             w = w.max(2.0 * PAD + 8.0 + content + 8.0);
+        } else if let MenuLine::Section(text) = e {
+            let tw = p.measure(&section_spec(&t, text)).0;
+            w = w.max(2.0 * PAD + 8.0 + tw + 8.0);
         }
     }
     (w, h)
 }
 
 /// One rect per row, stacked inside `panel` under its padding.
-fn row_rects(panel: Rect, rows: &[MenuRow<'_>]) -> Vec<Rect> {
+fn row_rects(panel: Rect, lines: &[MenuLine<'_>]) -> Vec<Rect> {
     let mut cy = panel.y + PAD;
-    rows.iter()
+    lines
+        .iter()
         .map(|e| {
             let r = Rect::new(panel.x + PAD, cy, panel.w - 2.0 * PAD, e.height());
             cy += e.height();
@@ -264,7 +429,16 @@ pub fn menu_layout_at<H: Copy + PartialEq>(
     rows: &[MenuRow<'_>],
     at: &MenuPlace,
 ) -> MenuLayout {
-    let (w, h) = menu_size(p, rows);
+    layout_of_lines(p, &lines_of(rows), at)
+}
+
+/// [`menu_layout_at`] for lines.
+fn layout_of_lines<H: Copy + PartialEq>(
+    p: &mut Painter<'_, H>,
+    lines: &[MenuLine<'_>],
+    at: &MenuPlace,
+) -> MenuLayout {
+    let (w, h) = size_of_lines(p, lines);
     let (anchor, side, align, gap) = match *at {
         MenuPlace::At((x, y)) => (
             Rect::new(x, y, 0.0, 0.0),
@@ -293,14 +467,15 @@ pub fn menu_layout_at<H: Copy + PartialEq>(
     let panel = keep_in_bounds(panel, p.window, p.bounds(), 8.0);
     MenuLayout {
         panel,
-        rows: row_rects(panel, rows),
+        rows: row_rects(panel, lines),
     }
 }
 
-/// Draws one item in `r`.
+/// Draws one item in `r`; a `mark` takes the place of its glyph.
 fn paint_item<H: Copy + PartialEq>(
     p: &mut Painter<'_, H>,
     item: &MenuItem<'_>,
+    mark: Option<&MenuMark<'_>>,
     r: Rect,
     look: RowLook,
 ) {
@@ -324,7 +499,10 @@ fn paint_item<H: Copy + PartialEq>(
         )
     };
     let icon_slot = Rect::new(r.x + 8.0, r.y, 14.0, r.h);
-    if let Some(g) = item.glyph {
+    if let Some(mark) = mark {
+        let centre = (icon_slot.x + icon_slot.w / 2.0, r.y + r.h / 2.0);
+        paint_mark(p, mark, centre, item.disabled);
+    } else if let Some(g) = item.glyph {
         p.text_centered(&icon::glyph(g, 13.0, glyph), icon_slot);
     }
     p.text_in(
@@ -344,6 +522,78 @@ fn paint_item<H: Copy + PartialEq>(
         let sw = p.measure(&spec).0;
         p.text_in(&spec, Rect::new(hint_right - sw, r.y, sw, r.h), 0.0);
     }
+}
+
+/// The closed outline of `r` with corners of `radius`, as a polyline: each corner is a quarter
+/// arc of four chords, the straight edges are the segments between arcs. It starts at the top
+/// edge's right end and runs clockwise on the screen.
+fn rounded_points(r: Rect, radius: f32) -> Vec<[f32; 2]> {
+    const CHORDS: usize = 4;
+    let k = radius.min(r.w / 2.0).min(r.h / 2.0).max(0.0);
+    let corners = [
+        (r.right() - k, r.y + k, -std::f32::consts::FRAC_PI_2),
+        (r.right() - k, r.bottom() - k, 0.0),
+        (r.x + k, r.bottom() - k, std::f32::consts::FRAC_PI_2),
+        (r.x + k, r.y + k, std::f32::consts::PI),
+    ];
+    let mut pts = Vec::with_capacity(corners.len() * (CHORDS + 1));
+    for (cx, cy, start) in corners {
+        for i in 0..=CHORDS {
+            let a = start + std::f32::consts::FRAC_PI_2 * i as f32 / CHORDS as f32;
+            pts.push([cx + k * a.cos(), cy + k * a.sin()]);
+        }
+    }
+    pts
+}
+
+/// Draws an item's leading `mark` centred on `centre`: a [`MARK`] square with its letter, filled,
+/// or (no fill, or the item disabled) a dashed outline, the letter in a quiet colour.
+fn paint_mark<H: Copy + PartialEq>(
+    p: &mut Painter<'_, H>,
+    mark: &MenuMark<'_>,
+    centre: (f32, f32),
+    disabled: bool,
+) {
+    let t = p.theme;
+    let square = Rect::new(centre.0 - MARK / 2.0, centre.1 - MARK / 2.0, MARK, MARK);
+    let ink = match mark.fill.filter(|_| !disabled) {
+        Some(fill) => {
+            p.fill(square, MARK_RADIUS, fill);
+            mark.ink.unwrap_or(t.on_accent)
+        }
+        None => {
+            let (line, ink) = if disabled {
+                (t.menu_text_disabled, t.menu_text_disabled)
+            } else {
+                (t.menu_text_quaternary, t.menu_text_tertiary)
+            };
+            // The stroke is centred on its path, so the outline sits half a pixel inside.
+            let path = Rect::new(square.x + 0.5, square.y + 0.5, MARK - 1.0, MARK - 1.0);
+            p.dash(
+                &rounded_points(path, MARK_RADIUS - 0.5),
+                true,
+                1.0,
+                2.0,
+                2.0,
+                line,
+            );
+            ink
+        }
+    };
+    if !mark.letter.is_empty() {
+        let spec = Spec::plain(mark.letter, Style::ui(t.font_s, ink).medium());
+        p.text_centered(&spec, square);
+    }
+}
+
+/// Draws a section label in `r`: its text at the icon slot's left, centred on the row.
+fn paint_section<H: Copy + PartialEq>(p: &mut Painter<'_, H>, r: Rect, text: &str) {
+    let t = p.theme;
+    p.text_in(
+        &section_spec(&t, text),
+        Rect::new(r.x + 8.0, r.y, 0.0, r.h),
+        0.0,
+    );
 }
 
 /// Draws a header in `r`: the dot and the name, the status line under them.
@@ -384,23 +634,38 @@ pub(crate) fn paint_separator<H: Copy + PartialEq>(p: &mut Painter<'_, H>, panel
 /// `looks[i]` is row `i`'s look (a missing entry is the look at rest).
 pub(crate) fn menu_paint_rows<H: Copy + PartialEq>(
     p: &mut Painter<'_, H>,
-    rows: &[MenuRow<'_>],
+    lines: &[MenuLine<'_>],
     panel: Rect,
     rects: &[Rect],
     looks: &[RowLook],
 ) {
-    for (i, (e, r)) in rows.iter().zip(rects).enumerate() {
+    for (i, (e, r)) in lines.iter().zip(rects).enumerate() {
+        if let Some(item) = e.item() {
+            let look = looks.get(i).copied().unwrap_or_default();
+            paint_item(p, &item, e.mark().as_ref(), *r, look);
+            continue;
+        }
         match e {
-            MenuRow::Item { .. } | MenuRow::Entry(_) => {
-                if let Some(item) = e.item() {
-                    let look = looks.get(i).copied().unwrap_or_default();
-                    paint_item(p, &item, *r, look);
-                }
+            MenuLine::Row(MenuRow::Header { name, status, tone }) => {
+                paint_header(p, *r, name, status, *tone);
             }
-            MenuRow::Header { name, status, tone } => paint_header(p, *r, name, status, *tone),
-            MenuRow::Separator => paint_separator(p, panel, *r),
+            MenuLine::Row(MenuRow::Separator) => paint_separator(p, panel, *r),
+            MenuLine::Section(text) => paint_section(p, *r, text),
+            // Items were drawn above.
+            MenuLine::Row(_) | MenuLine::Entry(..) => {}
         }
     }
+}
+
+/// The glass panel and the lines in it.
+fn paint_lines<H: Copy + PartialEq>(
+    p: &mut Painter<'_, H>,
+    lines: &[MenuLine<'_>],
+    layout: &MenuLayout,
+    looks: &[RowLook],
+) {
+    glass_panel(p, layout.panel);
+    menu_paint_rows(p, lines, layout.panel, &layout.rows, looks);
 }
 
 /// Draws the glass panel and its rows, untransformed and without hit regions. `looks[i]` is row
@@ -411,8 +676,7 @@ pub fn menu_paint<H: Copy + PartialEq>(
     layout: &MenuLayout,
     looks: &[RowLook],
 ) {
-    glass_panel(p, layout.panel);
-    menu_paint_rows(p, rows, layout.panel, &layout.rows, looks);
+    paint_lines(p, &lines_of(rows), layout, looks);
 }
 
 /// A glass menu at `at` (kept inside the window), the content under it blurred (30 px,
@@ -480,13 +744,21 @@ pub const HOVER: Motion = Motion::of(Kind::Hover);
 /// What a menu frame reports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct MenuResponse {
-    /// The index in `rows` of the item picked this frame.
+    /// The index in `rows` (or `lines`) of the item picked this frame.
     pub picked: Option<usize>,
     /// The Ui asks the app to close the menu (Escape, an outside press, an accessibility dismiss).
     pub dismissed: bool,
 }
 
-/// An owned [`MenuRow`], for the exit painter.
+/// An owned [`MenuMark`], for the exit painter.
+#[derive(Debug, Clone)]
+struct OwnedMark {
+    fill: Option<Rgba>,
+    letter: String,
+    ink: Option<Rgba>,
+}
+
+/// An owned [`MenuLine`], for the exit painter.
 #[derive(Debug, Clone)]
 enum OwnedRow {
     Item {
@@ -496,18 +768,20 @@ enum OwnedRow {
         disabled: bool,
         danger: bool,
         chevron: bool,
+        mark: Option<OwnedMark>,
     },
     Header {
         name: String,
         status: String,
         tone: Tone,
     },
+    Section(String),
     Separator,
 }
 
 impl OwnedRow {
-    fn of(r: &MenuRow<'_>) -> OwnedRow {
-        match (r, r.item()) {
+    fn of(line: &MenuLine<'_>) -> OwnedRow {
+        match (line, line.item()) {
             (_, Some(item)) => OwnedRow::Item {
                 glyph: item.glyph.map(str::to_owned),
                 text: item.text.to_owned(),
@@ -515,17 +789,23 @@ impl OwnedRow {
                 disabled: item.disabled,
                 danger: item.danger,
                 chevron: item.chevron,
+                mark: line.mark().map(|m| OwnedMark {
+                    fill: m.fill,
+                    letter: m.letter.to_owned(),
+                    ink: m.ink,
+                }),
             },
-            (MenuRow::Header { name, status, tone }, _) => OwnedRow::Header {
+            (MenuLine::Row(MenuRow::Header { name, status, tone }), _) => OwnedRow::Header {
                 name: (*name).to_owned(),
                 status: (*status).to_owned(),
                 tone: *tone,
             },
+            (MenuLine::Section(text), _) => OwnedRow::Section((*text).to_owned()),
             _ => OwnedRow::Separator,
         }
     }
 
-    fn borrow(&self) -> MenuRow<'_> {
+    fn borrow(&self) -> MenuLine<'_> {
         match self {
             OwnedRow::Item {
                 glyph,
@@ -534,20 +814,31 @@ impl OwnedRow {
                 disabled,
                 danger,
                 chevron,
-            } => MenuRow::Entry(MenuItem {
-                glyph: glyph.as_deref(),
-                text,
-                shortcut,
-                disabled: *disabled,
-                danger: *danger,
-                chevron: *chevron,
-            }),
-            OwnedRow::Header { name, status, tone } => MenuRow::Header {
+                mark,
+            } => MenuLine::Entry(
+                MenuItem {
+                    glyph: glyph.as_deref(),
+                    text,
+                    shortcut,
+                    disabled: *disabled,
+                    danger: *danger,
+                    chevron: *chevron,
+                },
+                MenuItemExtras {
+                    mark: mark.as_ref().map(|m| MenuMark {
+                        fill: m.fill,
+                        letter: &m.letter,
+                        ink: m.ink,
+                    }),
+                },
+            ),
+            OwnedRow::Header { name, status, tone } => MenuLine::Row(MenuRow::Header {
                 name,
                 status,
                 tone: *tone,
-            },
-            OwnedRow::Separator => MenuRow::Separator,
+            }),
+            OwnedRow::Section(text) => MenuLine::Section(text),
+            OwnedRow::Separator => MenuLine::Row(MenuRow::Separator),
         }
     }
 }
@@ -620,7 +911,7 @@ fn next_lit(items: &[(WidgetId, bool)], from: Option<usize>, key: NamedKey) -> O
 pub(crate) fn menu_rows(
     ui: &mut Ui<'_>,
     id: WidgetId,
-    rows: &[MenuRow<'_>],
+    rows: &[MenuLine<'_>],
     rects: &[Rect],
 ) -> RowsFrame {
     let t = *ui.theme();
@@ -639,10 +930,16 @@ pub(crate) fn menu_rows(
     for (i, (row, r)) in rows.iter().zip(rects).enumerate() {
         let row_id = items[i].0;
         let Some(item) = row.item() else {
-            if let MenuRow::Header { name, status, .. } = row {
-                let mut node = Node::new(row_id, Role::StaticText, name, *r);
-                node.description = (!status.is_empty()).then(|| (*status).to_owned());
-                ui.node(node);
+            match row {
+                MenuLine::Row(MenuRow::Header { name, status, .. }) => {
+                    let mut node = Node::new(row_id, Role::StaticText, name, *r);
+                    node.description = (!status.is_empty()).then(|| (*status).to_owned());
+                    ui.node(node);
+                }
+                MenuLine::Section(text) => {
+                    ui.node(Node::new(row_id, Role::StaticText, text, *r));
+                }
+                _ => {}
             }
             responses.push(None);
             continue;
@@ -796,7 +1093,19 @@ impl<'a> Ui<'a> {
         rows: &[MenuRow<'_>],
         options: &MenuOptions<'_>,
     ) -> MenuResponse {
-        let layout = menu_layout_at(self.painter(), rows, &options.place);
+        self.menu_lines(key, &lines_of(rows), options)
+    }
+
+    /// [`Self::menu_with`] for [`MenuLine`]s: the same menu, with section labels and items that
+    /// carry extras (a leading mark) besides the rows. For rows alone it records exactly what
+    /// `menu_with` does. `picked` is an index into `lines`; a section is never picked.
+    pub fn menu_lines(
+        &mut self,
+        key: impl Hash,
+        lines: &[MenuLine<'_>],
+        options: &MenuOptions<'_>,
+    ) -> MenuResponse {
+        let layout = layout_of_lines(self.painter(), lines, &options.place);
         let name = match options.name {
             "" => self.tr("luneui.menu.name"),
             name => name,
@@ -812,17 +1121,17 @@ impl<'a> Ui<'a> {
             open: OPEN,
             close: CLOSE,
         };
-        let owned: Vec<OwnedRow> = rows.iter().map(OwnedRow::of).collect();
+        let owned: Vec<OwnedRow> = lines.iter().map(OwnedRow::of).collect();
         let exit_layout = layout.clone();
         let exit = move |p: &mut Painter<'_, WidgetId>, progress: f32, transforms: bool| {
             let Some(anim) = menu_close_anim(progress) else {
                 return;
             };
-            let rows: Vec<MenuRow<'_>> = owned.iter().map(OwnedRow::borrow).collect();
+            let lines: Vec<MenuLine<'_>> = owned.iter().map(OwnedRow::borrow).collect();
             let origin = (exit_layout.panel.x, exit_layout.panel.y);
             p.push_xform(xform_of(anim, origin, transforms));
             // No looks: the fill snaps off as the menu leaves.
-            menu_paint(p, &rows, &exit_layout, &[]);
+            paint_lines(p, &lines, &exit_layout, &[]);
             p.pop_xform();
         };
         let (frame, picked) = self.overlay(&key, &overlay, exit, |ui, frame| {
@@ -840,10 +1149,10 @@ impl<'a> Ui<'a> {
                 // The panel blocks what is under it, so a press on a separator or the padding is
                 // not an outside press.
                 ui.interact(menu_id.with("panel"), layout.panel, Sense::HOVER);
-                menu_rows(ui, menu_id, rows, &layout.rows)
+                menu_rows(ui, menu_id, lines, &layout.rows)
             });
             let p = ui.painter();
-            menu_paint(p, rows, &layout, &rows_frame.looks);
+            paint_lines(p, lines, &layout, &rows_frame.looks);
             p.pop_xform();
             rows_frame.picked
         });
@@ -872,13 +1181,14 @@ impl<'a> Ui<'a> {
         area: Rect,
         rows: &[MenuRow<'_>],
     ) -> MenuResponse {
-        let size = menu_size(self.painter(), rows);
+        let lines = lines_of(rows);
+        let size = size_of_lines(self.painter(), &lines);
         let options = crate::tray::window_popover(area, size, Surface::None);
         let name = self.tr("luneui.menu.name");
         let (frame, _, picked) = self.popover(&key, &options, |ui, panel| {
             let layout = MenuLayout {
                 panel,
-                rows: row_rects(panel, rows),
+                rows: row_rects(panel, &lines),
             };
             let menu_id = ui.id(&key);
             let mut menu_node = Node::new(menu_id, Role::Menu, name, panel);
@@ -887,9 +1197,9 @@ impl<'a> Ui<'a> {
                 // The panel blocks what is under it, so a press on a separator or the padding is
                 // not an outside press.
                 ui.interact(menu_id.with("panel"), panel, Sense::HOVER);
-                menu_rows(ui, menu_id, rows, &layout.rows)
+                menu_rows(ui, menu_id, &lines, &layout.rows)
             });
-            menu_paint(ui.painter(), rows, &layout, &rows_frame.looks);
+            paint_lines(ui.painter(), &lines, &layout, &rows_frame.looks);
             rows_frame.picked
         });
         MenuResponse {

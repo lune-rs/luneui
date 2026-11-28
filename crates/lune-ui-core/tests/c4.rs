@@ -3998,7 +3998,9 @@ mod m10 {
     use lune_ui_core::widgets::icon_rail::RailItem;
     use lune_ui_core::widgets::kanban_board::{BoardOptions, KanbanCard, KanbanColumn};
     use lune_ui_core::widgets::markdown::{MdBlock, MdInline, MdOptions};
-    use lune_ui_core::widgets::menu::{MenuItem, MenuRow};
+    use lune_ui_core::widgets::menu::{
+        MenuItem, MenuItemExtras, MenuLine, MenuMark, MenuOptions, MenuPlace, MenuRow,
+    };
     use lune_ui_core::widgets::nav_bar::{NavAction, NavBar};
     use lune_ui_core::widgets::page::PageOptions;
     use lune_ui_core::widgets::popover::{PlaceAlign, PopoverOptions, Side, Surface};
@@ -4786,6 +4788,34 @@ mod m10 {
                     },
                 );
             }
+            4 => {
+                // A section label and two marks: the swatch's colour is the app's, the letter and
+                // the outline are the theme's.
+                let swatch = MenuMark::swatch([90, 160, 250, 255]).with_letter("W");
+                let lines = [
+                    MenuLine::Section("OPEN IN"),
+                    MenuLine::Entry(
+                        MenuItem {
+                            text: "Work",
+                            ..MenuItem::default()
+                        },
+                        MenuItemExtras::new().with_mark(swatch),
+                    ),
+                    MenuLine::Entry(
+                        MenuItem {
+                            text: "None",
+                            ..MenuItem::default()
+                        },
+                        MenuItemExtras::new().with_mark(MenuMark::empty().with_letter("?")),
+                    ),
+                ];
+                let place = MenuOptions {
+                    place: MenuPlace::At((400.0, 220.0)),
+                    anchor_id: None,
+                    name: "",
+                };
+                ui.menu_lines("menu-lines", &lines, &place);
+            }
             _ => {
                 let page = PageOptions {
                     title: "Page",
@@ -5132,7 +5162,7 @@ mod m10 {
             ..REST
         });
         // The widgets the controls page does not draw: chrome and menus, content, then overlays.
-        for extras in 1..=3 {
+        for extras in 1..=4 {
             v.push(Setup { extras, ..REST });
         }
         // The caption's close button, the scroll area and its thumb, the stat.

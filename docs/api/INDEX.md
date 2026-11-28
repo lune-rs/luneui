@@ -12,7 +12,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 
 ### `lune-ui-core` (`lune_ui_core`)
 
-106 modules, 1187 items. Left out and counted: 3760 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5416 items of the omitted impls, 1440 items of the trait impls shown as one line, 2520 synthetic impls.
+106 modules, 1194 items. Left out and counted: 3787 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5455 items of the omitted impls, 1451 items of the trait impls shown as one line, 2538 synthetic impls.
 
 | Module | Items |
 | --- | --- |
@@ -74,7 +74,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::lane_graph`](lune-ui-core/widgets/lane_graph.md) | 13 |
 | [`lune_ui_core::widgets::list_row`](lune-ui-core/widgets/list_row.md) | 10 |
 | [`lune_ui_core::widgets::markdown`](lune-ui-core/widgets/markdown.md) | 13 |
-| [`lune_ui_core::widgets::menu`](lune-ui-core/widgets/menu.md) | 23 |
+| [`lune_ui_core::widgets::menu`](lune-ui-core/widgets/menu.md) | 30 |
 | [`lune_ui_core::widgets::message_list`](lune-ui-core/widgets/message_list.md) | 6 |
 | [`lune_ui_core::widgets::nav_bar`](lune-ui-core/widgets/nav_bar.md) | 4 |
 | [`lune_ui_core::widgets::nav_item`](lune-ui-core/widgets/nav_item.md) | 14 |
@@ -827,8 +827,10 @@ Every top-level item of the four owning crates, by name.
 - [`MARGIN`](lune-ui-core/widgets/toast.md#constant.MARGIN) - constant, `lune_ui_core::widgets::toast`
 - [`MARGIN`](lune-ui-core/widgets/virtual_list.md#constant.MARGIN) - constant, `lune_ui_core::widgets::virtual_list`
 - [`MARGIN_BOTTOM`](lune-ui-core/widgets/sidebar.md#constant.MARGIN_BOTTOM) - constant, `lune_ui_core::widgets::sidebar`
+- [`MARK`](lune-ui-core/widgets/menu.md#constant.MARK) - constant, `lune_ui_core::widgets::menu`
 - [`MARK_DROP`](lune-ui-core/widgets/tree_view.md#constant.MARK_DROP) - constant, `lune_ui_core::widgets::tree_view`
 - [`MARK_HOVER`](lune-ui-core/widgets/tree_view.md#constant.MARK_HOVER) - constant, `lune_ui_core::widgets::tree_view`
+- [`MARK_RADIUS`](lune-ui-core/widgets/menu.md#constant.MARK_RADIUS) - constant, `lune_ui_core::widgets::menu`
 - [`MARK_W`](lune-ui-core/widgets/verdict_row.md#constant.MARK_W) - constant, `lune_ui_core::widgets::verdict_row`
 - [`MASK_DOTS`](lune-ui-core/widgets/field.md#constant.MASK_DOTS) - constant, `lune_ui_core::widgets::field`
 - [`MASTER_PADDING`](lune-ui-core/widgets/list_row.md#constant.MASTER_PADDING) - constant, `lune_ui_core::widgets::list_row`
@@ -868,6 +870,7 @@ Every top-level item of the four owning crates, by name.
 - [`MENU_IN`](lune-ui-core/widgets/menu.md#constant.MENU_IN) - constant, `lune_ui_core::widgets::menu`
 - [`menu_layout`](lune-ui-core/widgets/menu.md#fn.menu_layout) - function, `lune_ui_core::widgets::menu`
 - [`menu_layout_at`](lune-ui-core/widgets/menu.md#fn.menu_layout_at) - function, `lune_ui_core::widgets::menu`
+- [`menu_lines_size`](lune-ui-core/widgets/menu.md#fn.menu_lines_size) - function, `lune_ui_core::widgets::menu`
 - [`menu_open_anim`](lune-ui-core/widgets/menu.md#fn.menu_open_anim) - function, `lune_ui_core::widgets::menu`
 - [`MENU_OUT`](lune-ui-core/widgets/menu.md#constant.MENU_OUT) - constant, `lune_ui_core::widgets::menu`
 - [`menu_paint`](lune-ui-core/widgets/menu.md#fn.menu_paint) - function, `lune_ui_core::widgets::menu`
@@ -875,7 +878,10 @@ Every top-level item of the four owning crates, by name.
 - [`MenuAnim`](lune-ui-core/widgets/menu.md#type.MenuAnim) - type alias, `lune_ui_core::widgets::menu`
 - [`MenuEntry`](lune-ui-core/widgets/menu.md#enum.MenuEntry) - enum, `lune_ui_core::widgets::menu`
 - [`MenuItem`](lune-ui-core/widgets/menu.md#struct.MenuItem) - struct, `lune_ui_core::widgets::menu`
+- [`MenuItemExtras`](lune-ui-core/widgets/menu.md#struct.MenuItemExtras) - struct, `lune_ui_core::widgets::menu`
 - [`MenuLayout`](lune-ui-core/widgets/menu.md#struct.MenuLayout) - struct, `lune_ui_core::widgets::menu`
+- [`MenuLine`](lune-ui-core/widgets/menu.md#enum.MenuLine) - enum, `lune_ui_core::widgets::menu`
+- [`MenuMark`](lune-ui-core/widgets/menu.md#struct.MenuMark) - struct, `lune_ui_core::widgets::menu`
 - [`MenuOptions`](lune-ui-core/widgets/menu.md#struct.MenuOptions) - struct, `lune_ui_core::widgets::menu`
 - [`MenuPlace`](lune-ui-core/widgets/menu.md#enum.MenuPlace) - enum, `lune_ui_core::widgets::menu`
 - [`MenuResponse`](lune-ui-core/widgets/menu.md#struct.MenuResponse) - struct, `lune_ui_core::widgets::menu`
@@ -1156,6 +1162,7 @@ Every top-level item of the four owning crates, by name.
 - [`SEARCH`](lune-ui-core/icon.md#constant.SEARCH) - constant, `lune_ui_core::icon`
 - [`SEARCH_H`](lune-ui-core/widgets/command_palette.md#constant.SEARCH_H) - constant, `lune_ui_core::widgets::command_palette`
 - [`SEARCH_PAD`](lune-ui-core/widgets/command_palette.md#constant.SEARCH_PAD) - constant, `lune_ui_core::widgets::command_palette`
+- [`SECTION`](lune-ui-core/widgets/menu.md#constant.SECTION) - constant, `lune_ui_core::widgets::menu`
 - [`SECTION_GAP`](lune-ui-core/widgets/command_palette.md#constant.SECTION_GAP) - constant, `lune_ui_core::widgets::command_palette`
 - [`SECTION_TOP`](lune-ui-core/widgets/toast.md#constant.SECTION_TOP) - constant, `lune_ui_core::widgets::toast`
 - [`SEG_GAP`](lune-ui-core/widgets/bar_chart.md#constant.SEG_GAP) - constant, `lune_ui_core::widgets::bar_chart`

@@ -2218,6 +2218,21 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   A glass menu of `rows` at `at` on the popup layer: [`Self::menu_with`](ui.md#method.Ui.menu_with) with no anchor and
   the default name.
 
+- <a id="method.Ui.menu_lines"></a>
+
+  ```rust
+  pub fn menu_lines(
+      &mut self,
+      key: impl Hash,
+      lines: &[MenuLine<'_>],
+      options: &MenuOptions<'_>,
+  ) -> MenuResponse
+  ```
+
+  [`Self::menu_with`](ui.md#method.Ui.menu_with) for [`MenuLine`](widgets/menu.md#enum.MenuLine)s: the same menu, with section labels and items that
+  carry extras (a leading mark) besides the rows. For rows alone it records exactly what
+  `menu_with` does. `picked` is an index into `lines`; a section is never picked.
+
 - <a id="method.Ui.menu_window"></a>`pub fn menu_window(&mut self, key: impl Hash, rows: &[MenuRow<'_>]) -> MenuResponse`
 
   A glass menu of `rows` that fills the window: the window is [`menu_size`](widgets/menu.md#fn.menu_size) big and the
