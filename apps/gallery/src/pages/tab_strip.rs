@@ -6,6 +6,7 @@
 //! tab `i` starts at `TAB_X + i * 113`. Tabs are found by coordinates because a tab's id comes from
 //! its key, which no string path names.
 
+use lune_ui::access::Action;
 use lune_ui::icon;
 use lune_ui::input::NamedKey;
 use lune_ui::lunegit_dark::THEME;
@@ -95,8 +96,11 @@ struct Demo {
     cue_at: Option<Time>,
     /// The new-tab button shows its arrow.
     new_menu: bool,
-    /// The new-tab menu is open, at this arrow rect: the strip only reports the request.
+    /// The new-tab menu is open, at this rect (the arrow, or the whole button after a secondary
+    /// click on the "+"): the strip only reports the request.
     new_open: Option<Rect>,
+    /// The tabs' leading marks (a profile's colour and letter).
+    marks: Vec<(TabKey, MenuMark<'static>)>,
 }
 
 /// What a row of the page's tab menu does.
@@ -107,6 +111,23 @@ enum Pick {
     CloseAll,
     Rename,
     Duplicate,
+}
+
+/// A profile's mark for tabs 1 to 4: two swatches with a letter, an empty mark (no colour chosen)
+/// and a swatch with no letter.
+fn profile_marks() -> Vec<(TabKey, MenuMark<'static>)> {
+    vec![
+        (
+            TabKey(1),
+            MenuMark::swatch([0x3B, 0x82, 0xF6, 0xFF]).with_letter("W"),
+        ),
+        (TabKey(2), MenuMark::empty().with_letter("?")),
+        (TabKey(3), MenuMark::swatch([0x22, 0xA5, 0x5E, 0xFF])),
+        (
+            TabKey(4),
+            MenuMark::swatch([0xE0, 0x8A, 0x1E, 0xFF]).with_letter("S"),
+        ),
+    ]
 }
 
 fn numbered(n: u64) -> Vec<Item> {
@@ -129,6 +150,7 @@ impl Demo {
             cue_at: None,
             new_menu: false,
             new_open: None,
+            marks: Vec::new(),
         }
     }
 
@@ -314,7 +336,9 @@ impl PageState for Demo {
             self.cued.push(2);
         }
         let cued: Vec<TabKey> = self.cued.iter().map(|k| TabKey(*k)).collect();
-        let extras = TabStripExtras::new().with_attention(&cued);
+        let extras = TabStripExtras::new()
+            .with_attention(&cued)
+            .with_marks(&self.marks);
         let extras = if self.new_menu {
             extras
                 .with_new_menu("New tab menu")
@@ -325,6 +349,10 @@ impl PageState for Demo {
         let report = ui.tab_strip_report("strip", strip, &tabs, &opts, &extras);
         if let Some(arrow) = report.new_menu {
             self.new_open = Some(arrow);
+        }
+        // A secondary click on the "+": the page opens the same profile menu under the button.
+        if let Some(button) = report.new_context {
+            self.new_open = Some(button);
         }
         let response = report.response;
         for event in response.events {
@@ -349,6 +377,10 @@ impl PageState for Demo {
         panel.toggle(ui, "Panel focused", &mut self.panel_focused);
         panel.toggle(ui, "Header tint", &mut self.tint);
         panel.toggle(ui, "New-tab menu", &mut self.new_menu);
+        let mut marks = !self.marks.is_empty();
+        if panel.toggle(ui, "Tab marks", &mut marks) {
+            self.marks = if marks { profile_marks() } else { Vec::new() };
+        }
         let cues = [
             ("None", None),
             ("Sweep", Some(BusyCue::Sweep)),
@@ -471,6 +503,30 @@ fn new_menu_overflow() -> Box<dyn PageState> {
     })
 }
 
+/// Four tabs, the first active, each titled to show the mark's room: a swatch with a letter, an
+/// empty mark, one tab with none and a cued tab with a swatch (the dot, the mark, the title).
+fn marks() -> Box<dyn PageState> {
+    let mut items = numbered(4);
+    items[0].title = "Work shell".to_owned();
+    items[1].title = "Personal shell".to_owned();
+    items[2].title = "Scratch pad".to_owned();
+    items[3].title = "Staging deploy".to_owned();
+    let mut marks = profile_marks();
+    marks.remove(2);
+    Box::new(Demo {
+        marks,
+        cued: vec![4],
+        ..Demo::new(items, Some(1))
+    })
+}
+
+/// Three marked tabs, the "+" right-clicked: the page opens its profile menu under the button.
+fn new_context() -> Box<dyn PageState> {
+    let mut marks = profile_marks();
+    marks.truncate(3);
+    Box::new(Demo { marks, ..three() })
+}
+
 fn empty() -> Box<dyn PageState> {
     Box::new(Demo::new(Vec::new(), None))
 }
@@ -506,6 +562,8 @@ const HOVER_THIRD: Step = Step {
 
 /// The new-tab button's arrow, by id: the strip's scope, the button, its arrow part.
 const NEW_ARROW_PATH: &[&str] = &["strip", "new", "arrow"];
+/// The "+" part of the same button.
+const NEW_BUTTON_PATH: &[&str] = &["strip", "new"];
 
 const SCENES: &[UiScene] = &[
     // The new-tab button with its arrow, at rest.
@@ -564,6 +622,41 @@ const SCENES: &[UiScene] = &[
         state: new_menu_overflow,
         script: &[],
         capture_ms: 600,
+        expect: Expect::Settled,
+    },
+    // A mark before each title: a swatch with a letter, an empty one, none, and a cued tab's
+    // dot, mark and title.
+    UiScene {
+        id: "tab-strip-marks",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: marks,
+        script: &[],
+        capture_ms: 0,
+        expect: Expect::Settled,
+    },
+    // A secondary click on the "+" (the show-menu action): the strip reports `new_context` and the
+    // page opens its profile menu under the button.
+    UiScene {
+        id: "tab-strip-new-context",
+        scale: 2.0,
+        tier: MotionTier::Full,
+        state: new_context,
+        script: &[
+            Step {
+                at_ms: 100,
+                events: &[Ev::Access(NEW_BUTTON_PATH, Action::ShowMenu)],
+            },
+            Step {
+                at_ms: 500,
+                events: &[],
+            },
+            Step {
+                at_ms: 700,
+                events: &[],
+            },
+        ],
+        capture_ms: 1100,
         expect: Expect::Settled,
     },
     UiScene {

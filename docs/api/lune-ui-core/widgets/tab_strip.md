@@ -23,6 +23,9 @@ the app opens its own menu (D292). One frame computes the layout once, and every
 - An inactive tab the app marks ([`TabStripExtras::attention`](tab_strip.md#structfield.TabStripExtras.attention)) draws a round dot in the
   theme's attention colour before its title, and the title turns bright. The dot comes out of
   the title's room, so no tab is wider for it; it pops once when the cue turns on ([`CUE_POP`](tab_strip.md#constant.CUE_POP)).
+- A tab the app gives a mark ([`TabStripExtras::marks`](tab_strip.md#structfield.TabStripExtras.marks)) draws it before its title, after the
+  attention dot: the mark is the tab's identity, so unlike the dot it widens the tab by its own
+  size and [`MARK_GAP`](tab_strip.md#constant.MARK_GAP), and the title elides no sooner.
 
 Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:1`
 
@@ -42,7 +45,7 @@ pub struct Tab<'a> {
 
 One tab.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:119`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:127`
 
 **Fields**
 
@@ -76,7 +79,7 @@ pub struct TabKey(pub u64);
 
 The app's identity of a tab: stable across a reorder.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:115`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:123`
 
 **Fields**
 
@@ -101,13 +104,14 @@ pub struct TabStripExtras<'a> {
     pub attention: &'a [TabKey],
     pub new_menu: Option<&'a str>,
     pub new_menu_open: bool,
+    pub marks: &'a [(TabKey, MenuMark<'a>)],
 }
 ```
 
 What [`Ui::tab_strip_with`](../ui.md#method.Ui.tab_strip_with) shows beyond [`TabStripOptions`](tab_strip.md#struct.TabStripOptions). Build it with [`Self::new`](tab_strip.md#method.TabStripExtras.new) and
 the `with_*` methods; new fields stay additive.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:145`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:153`
 
 **Fields**
 
@@ -128,6 +132,14 @@ Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:145`
   The menu the arrow asks for is open: the arrow keeps its stronger fill and its node is
   expanded.
 
+- <a id="structfield.TabStripExtras.marks"></a>`pub marks: &'a [(TabKey, MenuMark<'a>)]`
+
+  The tabs that carry a leading mark, each by its key: a [`menu::MARK`](menu.md#constant.MARK) square drawn as the
+  menu draws an item's mark (a swatch with an optional letter, or a dashed outline), after
+  the attention dot and before the title. A marked tab is [`menu::MARK`](menu.md#constant.MARK) + [`MARK_GAP`](tab_strip.md#constant.MARK_GAP) wider
+  than it would be, so its title elides no sooner. A key that names no tab is ignored, and
+  the first entry for a key wins. The mark is decoration: the tab's node is unchanged.
+
 **Methods and associated items**
 
 `impl<'a> TabStripExtras<'a>`
@@ -140,6 +152,11 @@ Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:145`
   `#[must_use]`
 
   The tabs that ask for attention.
+
+- <a id="method.TabStripExtras.with_marks"></a>`pub fn with_marks(self, marks: &'a [(TabKey, MenuMark<'a>)]) -> Self`
+  `#[must_use]`
+
+  The tabs that carry a leading mark.
 
 - <a id="method.TabStripExtras.with_new_menu"></a>`pub fn with_new_menu(self, name: &'a str) -> Self`
   `#[must_use]`
@@ -177,7 +194,7 @@ pub struct TabStripOptions<'a> {
 
 What a strip shows besides its tabs.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:189`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:210`
 
 **Fields**
 
@@ -226,13 +243,14 @@ pub struct TabStripReport {
     pub response: TabStripResponse,
     pub new_clicked: bool,
     pub new_menu: Option<Rect>,
+    pub new_context: Option<Rect>,
 }
 ```
 
 What [`Ui::tab_strip_report`](../ui.md#method.Ui.tab_strip_report) returns: the strip's [`TabStripResponse`](tab_strip.md#struct.TabStripResponse) and the new-tab
 button's two requests.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:233`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:254`
 
 **Fields**
 
@@ -249,6 +267,13 @@ Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:233`
   The arrow's rect when the app should open the new-tab menu: an arrow click, Enter or Space
   on it, Alt+Down on the "+" or the arrow, or an accessibility default action. It pushes no
   [`TabEvent::New`](tab_strip.md#variant.TabEvent.New). Always `None` without [`TabStripExtras::new_menu`](tab_strip.md#structfield.TabStripExtras.new_menu).
+
+- <a id="structfield.TabStripReport.new_context"></a>`pub new_context: Option<Rect>`
+
+  The whole new-tab button's rect (the "+" and its arrow when shown) when it got a secondary
+  click or the show-menu action: the app opens its own menu there (D292). It pushes no
+  [`TabEvent::New`](tab_strip.md#variant.TabEvent.New) and sets neither `new_clicked` nor `new_menu`. `None` otherwise, and
+  always on a disabled strip.
 
 **Trait implementations**
 
@@ -270,7 +295,7 @@ pub struct TabStripResponse {
 
 What [`Ui::tab_strip`](../ui.md#method.Ui.tab_strip) returns.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:222`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:243`
 
 **Fields**
 
@@ -304,7 +329,7 @@ pub enum BusyCue {
 
 The outline's treatment while the active tab is busy.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:131`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:139`
 
 **Variants**
 
@@ -344,7 +369,7 @@ pub enum TabEvent {
 
 What the user asked for this frame.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:208`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:229`
 
 **Variants**
 
@@ -380,7 +405,7 @@ pub fn busy_treatment(cue: BusyCue, tier: MotionTier) -> Option<BusyCue>
 
 The treatment that runs for `cue` under `tier`: Reduced forces the breath, Off is static.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:245`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:271`
 
 ## Constants
 
@@ -393,7 +418,7 @@ pub const BRUSH: Motion;
 
 The outline brush between focused and unfocused.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:99`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:107`
 
 <a id="constant.CLOSE_GLYPH"></a>
 ### Constant `CLOSE_GLYPH`
@@ -402,7 +427,7 @@ Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:99`
 pub const CLOSE_GLYPH: f32 = 10.0;
 ```
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:53`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:57`
 
 <a id="constant.CLOSE_SIZE"></a>
 ### Constant `CLOSE_SIZE`
@@ -413,7 +438,7 @@ pub const CLOSE_SIZE: f32 = 20.0;
 
 The close button and its glyph.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:52`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:56`
 
 <a id="constant.COMET_FRACTION"></a>
 ### Constant `COMET_FRACTION`
@@ -424,7 +449,7 @@ pub const COMET_FRACTION: f32 = 0.14;
 
 The dash of [`BusyCue::Comet`](tab_strip.md#variant.BusyCue.Comet), as a fraction of the contour.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:61`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:65`
 
 <a id="constant.CONTENT_SWAP"></a>
 ### Constant `CONTENT_SWAP`
@@ -436,7 +461,7 @@ pub const CONTENT_SWAP: Motion;
 The card body's crossfade on an activation, which the app draws: base, sine in and out, fast
 under Reduced and nothing under Off.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:105`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:113`
 
 <a id="constant.CUE_DOT"></a>
 ### Constant `CUE_DOT`
@@ -447,7 +472,7 @@ pub const CUE_DOT: f32 = 7.0;
 
 The attention dot's diameter at rest.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:75`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:83`
 
 <a id="constant.CUE_GAP"></a>
 ### Constant `CUE_GAP`
@@ -458,7 +483,7 @@ pub const CUE_GAP: f32 = 7.0;
 
 Between the attention dot and the title. The dot and this gap come out of the title's room.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:77`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:85`
 
 <a id="constant.CUE_POP"></a>
 ### Constant `CUE_POP`
@@ -471,7 +496,7 @@ The attention dot's pop when its cue turns on: its progress runs 0 to 1 over the
 token, and the dot's scale is `1 + (CUE_POP_SCALE - 1) * sin(pi * p)`, so it swells and
 returns. Reduced and Off snap it: the dot does not pop.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:81`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:89`
 
 <a id="constant.CUE_POP_SCALE"></a>
 ### Constant `CUE_POP_SCALE`
@@ -482,7 +507,7 @@ pub const CUE_POP_SCALE: f32 = 1.7;
 
 The attention dot's largest scale, at the middle of [`CUE_POP`](tab_strip.md#constant.CUE_POP).
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:89`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:97`
 
 <a id="constant.FOCUS"></a>
 ### Constant `FOCUS`
@@ -493,7 +518,7 @@ pub const FOCUS: Motion;
 
 The tab's focus ring.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:94`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:102`
 
 <a id="constant.GAP"></a>
 ### Constant `GAP`
@@ -504,7 +529,7 @@ pub const GAP: f32 = 5.0;
 
 Between tabs only: the first tab sits flush in the card's corner.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:48`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:52`
 
 <a id="constant.HEIGHT"></a>
 ### Constant `HEIGHT`
@@ -515,7 +540,7 @@ pub const HEIGHT: f32 = 32.0;
 
 The strip's height and the outline's seam.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:43`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:47`
 
 <a id="constant.HOVER"></a>
 ### Constant `HOVER`
@@ -526,7 +551,19 @@ pub const HOVER: Motion;
 
 The tab fill and the close button's opacity.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:92`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:100`
+
+<a id="constant.MARK_GAP"></a>
+### Constant `MARK_GAP`
+
+```rust
+pub const MARK_GAP: f32 = 6.0;
+```
+
+Between a tab's leading mark ([`TabStripExtras::marks`](tab_strip.md#structfield.TabStripExtras.marks), [`menu::MARK`](menu.md#constant.MARK) wide) and its title.
+The mark and this gap widen the tab.
+
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:80`
 
 <a id="constant.MAX_WIDTH"></a>
 ### Constant `MAX_WIDTH`
@@ -535,7 +572,7 @@ Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:92`
 pub const MAX_WIDTH: f32 = 270.0;
 ```
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:46`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:50`
 
 <a id="constant.MIN_NOTCH"></a>
 ### Constant `MIN_NOTCH`
@@ -546,7 +583,7 @@ pub const MIN_NOTCH: f32 = 12.0;
 
 Under this visible width the active tab has no notch (twice the flare radius).
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:65`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:69`
 
 <a id="constant.MIN_WIDTH"></a>
 ### Constant `MIN_WIDTH`
@@ -557,7 +594,7 @@ pub const MIN_WIDTH: f32 = 108.0;
 
 The narrowest and widest tab.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:45`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:49`
 
 <a id="constant.NEW_ARROW"></a>
 ### Constant `NEW_ARROW`
@@ -569,7 +606,7 @@ pub const NEW_ARROW: f32 = 14.0;
 The width of the new-tab button's arrow part, when [`TabStripExtras::new_menu`](tab_strip.md#structfield.TabStripExtras.new_menu) is set; the
 button is [`NEW_SIZE`](tab_strip.md#constant.NEW_SIZE) + this wide then, and its chevron is [`CLOSE_GLYPH`](tab_strip.md#constant.CLOSE_GLYPH) px.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:59`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:63`
 
 <a id="constant.NEW_GLYPH"></a>
 ### Constant `NEW_GLYPH`
@@ -578,7 +615,7 @@ Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:59`
 pub const NEW_GLYPH: f32 = 14.0;
 ```
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:56`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:60`
 
 <a id="constant.NEW_SIZE"></a>
 ### Constant `NEW_SIZE`
@@ -589,7 +626,7 @@ pub const NEW_SIZE: f32 = 20.0;
 
 The new-tab button and its glyph.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:55`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:59`
 
 <a id="constant.RADIUS"></a>
 ### Constant `RADIUS`
@@ -600,7 +637,7 @@ pub const RADIUS: f32 = 8.0;
 
 A tab's top corners; its bottom corners are square.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:50`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:54`
 
 <a id="constant.SLIDE"></a>
 ### Constant `SLIDE`
@@ -612,7 +649,7 @@ pub const SLIDE: Motion;
 The active tab's notch moving to another tab: the progress of a switch, which restarts only
 when the active key changes.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:97`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:105`
 
 <a id="constant.SWEEP_PASSES"></a>
 ### Constant `SWEEP_PASSES`
@@ -623,5 +660,5 @@ pub const SWEEP_PASSES: [(f32, f32); 2];
 
 The sweep's two passes, widest first: width and opacity.
 
-Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:63`
+Source: `crates/lune-ui-core/src/widgets/tab_strip.rs:67`
 

@@ -1629,7 +1629,9 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   set the "+" is a joined split button ([`NEW_ARROW`](widgets/tab_strip.md#constant.NEW_ARROW) wider, the arrow a second tab stop after
   the "+"): a click on the "+" is `TabEvent::New` and `new_clicked`, an activation of the
   arrow is `new_menu`, the arrow's rect, and the app opens its menu there (the strip opens
-  none). Without it the button is the plain "+" and the same ids and state as always.
+  none). Without it the button is the plain "+" and the same ids and state as always. A
+  secondary click or the show-menu action on the "+" or the arrow is `new_context`, the whole
+  button's rect, and the app opens its own menu there (D292).
 
 - <a id="method.Ui.tab_strip_with"></a>
 
@@ -1652,6 +1654,9 @@ Source: `crates/lune-ui-core/src/ui.rs:132`
   The cued tab's node description adds the string `luneui.tab-strip.attention`. Under the same
   `key` it has the same ids and state as `tab_strip`, so an app may use either from frame to
   frame; with default extras it draws exactly what `tab_strip` does.
+
+  With [`TabStripExtras::marks`](widgets/tab_strip.md#structfield.TabStripExtras.marks) a tab draws its leading mark after the attention dot and is
+  [`menu::MARK`](widgets/menu.md#constant.MARK) + [`MARK_GAP`](widgets/tab_strip.md#constant.MARK_GAP) wider (the widths of a held gesture stay as they were frozen).
 
   With [`TabStripExtras::new_menu`](widgets/tab_strip.md#structfield.TabStripExtras.new_menu) set the strip shows the arrow, and this method drops its
   request: use [`Self::tab_strip_report`](ui.md#method.Ui.tab_strip_report) then.

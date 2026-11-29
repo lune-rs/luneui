@@ -585,6 +585,28 @@ No migration map: nothing an app already calls changes. The three widgets add no
 
 **Unverified here.** The Windows half of the tray text (the tooltip's line break, the 127-unit cut as unit-tested on every host, a text icon in a 16 px picture) is compiled, clippy-clean and unit-tested here and has not run on Windows. On macOS the smoke measures only that the item's rect widens after `set_title` and returns after `set_title("")`; what the title looks like on the bar is not measured. The widgets were reviewed as dumps, not on every platform's GPU.
 
+## 0.8.1 to 0.8.2: tab marks and the new-tab context report
+
+D452 and D453. Additive: **nothing breaks** and an app needs nothing changed (`scripts/check-compat.sh --api-only`, part 1 against `v0.7.0`, passes). A patch number, as for every additive feature release. **Changed public structs: none.** `TabStripExtras` and `TabStripReport` each gain one field, but both are `#[non_exhaustive]`, so no app's code changes (an app builds `TabStripExtras` with `new()` and `with_*`, and only reads `TabStripReport`). With no marks the strip records the scene, nodes and ids it did before: the 23 `tab-strip-*` scenes of 0.8.1 dump identical before and after. The release gives an app a profile mark on each tab (Luneterm's top-bar profile mark) and a way to open a menu from a right-click on the strip's "+".
+
+What is new:
+
+- `TabStripExtras::with_marks(&[(TabKey, MenuMark)])` and its field `TabStripExtras::marks` (D452): a tab whose key is in the list draws its `MenuMark` (a 16 px swatch with an optional letter, or a dashed outline; the same painter and look as a menu item's mark) at the tab's left padding, after the attention dot and before the title. A key that names no tab is ignored, and the first entry for a key wins.
+- `tab_strip::MARK_GAP` (6.0): the gap between the mark and the title.
+- `TabStripReport::new_context: Option<Rect>` (D452): the whole new-tab button's rect (the "+" and its arrow when shown) for one frame when either part got a secondary click or the show-menu action. It pushes no `TabEvent`, sets neither `new_clicked` nor `new_menu`, and a disabled strip reports none. The strip opens no menu (D292): the app opens its own with `Ui::menu` or `Ui::menu_lines` at it (`split_button::menu_place(rect, false)`).
+- The gallery (not library API): the scenes `tab-strip-marks` and `tab-strip-new-context` and a "Tab marks" knob on the `tab-strip` page; 102 pages and 549 scene names.
+
+Behaviour to know:
+
+- **A marked tab is wider.** Its width gains `MARK + MARK_GAP` (16 + 6 = 22 px) before the 108 to 270 clamp, so an unclamped title elides exactly as it did without the mark; a title that already fills a tab at the 270 clamp elides 22 px sooner. The attention dot, by contrast, comes out of the title's room and widens nothing. A tab with a mark and a cue draws the dot, the mark, then the title.
+- A change of `marks` while a drag or press gesture is held is not re-measured: the gesture keeps the press frame's widths, as it does for a title change (D123).
+- The mark is decoration: the tab's node, name and description do not change. Put the profile's name in the title if it should be spoken.
+- **The strip has no overflow list**: it scrolls, so there is no "more tabs" menu to put marks in. An app's own overflow menu uses `Ui::menu_lines` with `MenuItemExtras::with_mark`.
+
+No migration map: nothing an app already calls changes. The release adds no dependency and `Cargo.lock` moves no version except the workspace's own.
+
+**Unverified here.** The strip with marks was reviewed as dumps (the gallery scenes) and by tests on the headless harness, not on every platform's GPU.
+
 ## 0.8.0 to 0.8.1: split button, menu sections and marks
 
 D447 to D451. Additive: **nothing breaks** and an app needs nothing changed (`scripts/check-compat.sh --api-only`, part 1 against `v0.7.0`, passes). A patch number, as for every additive feature release 0.7.1 to 0.7.8 (0.8.0's minor was the user's word, D446). **Changed public structs: none.** `TabStripExtras` gains two fields, but it is `#[non_exhaustive]`, so no app's code changes (an app cannot build it by literal; it uses `TabStripExtras::new()` and `with_*`). Every other feature is a new `#[non_exhaustive]` type beside the exhaustive one apps build by literal (`MenuRow`, `MenuItem`, `RadioOption`), and the old function calls the new one with the default value and draws exactly what it did: the 39 scenes that draw a menu, the 19 `tab-strip-*` scenes and the radio scenes dump identical before and after. The release gives an app the pieces of a profile picker: a split button, a menu with a section label and a colour mark on an item, the tab strip's "+" with a menu arrow, and a radio choice with a description line.

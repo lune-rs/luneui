@@ -17,12 +17,16 @@
 //! - An inactive tab the app marks ([`TabStripExtras::attention`]) draws a round dot in the
 //!   theme's attention colour before its title, and the title turns bright. The dot comes out of
 //!   the title's room, so no tab is wider for it; it pops once when the cue turns on ([`CUE_POP`]).
+//! - A tab the app gives a mark ([`TabStripExtras::marks`]) draws it before its title, after the
+//!   attention dot: the mark is the tab's identity, so unlike the dot it widens the tab by its own
+//!   size and [`MARK_GAP`], and the title elides no sooner.
 
 use std::hash::Hash;
 use std::mem;
 
 use super::button::{self, ButtonKind, ButtonLook, ButtonState, IconButton};
 use super::focus_ring::{self, RingKind};
+use super::menu::{self, MenuMark};
 use super::progress::{breath_opacity, travel_phase};
 use super::scroll_area::{Bars, Extent, Reveal, ScrollOptions, ScrollView, Target};
 use super::shine;
@@ -70,6 +74,10 @@ const TITLE_MARGIN: f32 = 4.0;
 const CLOSE_MARGIN: f32 = 8.0;
 const BUTTON_RADIUS: f32 = 4.0;
 const NEW_MARGIN: f32 = 6.0;
+
+/// Between a tab's leading mark ([`TabStripExtras::marks`], [`menu::MARK`] wide) and its title.
+/// The mark and this gap widen the tab.
+pub const MARK_GAP: f32 = 6.0;
 
 /// The attention dot's diameter at rest.
 pub const CUE_DOT: f32 = 7.0;
@@ -154,6 +162,12 @@ pub struct TabStripExtras<'a> {
     /// The menu the arrow asks for is open: the arrow keeps its stronger fill and its node is
     /// expanded.
     pub new_menu_open: bool,
+    /// The tabs that carry a leading mark, each by its key: a [`menu::MARK`] square drawn as the
+    /// menu draws an item's mark (a swatch with an optional letter, or a dashed outline), after
+    /// the attention dot and before the title. A marked tab is [`menu::MARK`] + [`MARK_GAP`] wider
+    /// than it would be, so its title elides no sooner. A key that names no tab is ignored, and
+    /// the first entry for a key wins. The mark is decoration: the tab's node is unchanged.
+    pub marks: &'a [(TabKey, MenuMark<'a>)],
 }
 
 impl<'a> TabStripExtras<'a> {
@@ -180,6 +194,13 @@ impl<'a> TabStripExtras<'a> {
     #[must_use]
     pub fn with_new_menu_open(mut self, open: bool) -> Self {
         self.new_menu_open = open;
+        self
+    }
+
+    /// The tabs that carry a leading mark.
+    #[must_use]
+    pub fn with_marks(mut self, marks: &'a [(TabKey, MenuMark<'a>)]) -> Self {
+        self.marks = marks;
         self
     }
 }
@@ -239,6 +260,11 @@ pub struct TabStripReport {
     /// on it, Alt+Down on the "+" or the arrow, or an accessibility default action. It pushes no
     /// [`TabEvent::New`]. Always `None` without [`TabStripExtras::new_menu`].
     pub new_menu: Option<Rect>,
+    /// The whole new-tab button's rect (the "+" and its arrow when shown) when it got a secondary
+    /// click or the show-menu action: the app opens its own menu there (D292). It pushes no
+    /// [`TabEvent::New`] and sets neither `new_clicked` nor `new_menu`. `None` otherwise, and
+    /// always on a disabled strip.
+    pub new_context: Option<Rect>,
 }
 
 /// The treatment that runs for `cue` under `tier`: Reduced forces the breath, Off is static.
@@ -252,9 +278,18 @@ pub fn busy_treatment(cue: BusyCue, tier: MotionTier) -> Option<BusyCue> {
 
 /// A tab's width with a title `title` wide: the padding and the close column it reserves (a
 /// closable tab reserves it hovered or not, so a hover or an activation moves no slot), within
-/// [`MIN_WIDTH`] and [`MAX_WIDTH`]. Rounded up, so a title that fits is not elided.
-fn tab_width(title: f32, close: bool) -> f32 {
-    (chrome_width(close) + title.ceil()).clamp(MIN_WIDTH, MAX_WIDTH)
+/// [`MIN_WIDTH`] and [`MAX_WIDTH`]. Rounded up, so a title that fits is not elided. `lead` is the
+/// room of a leading mark (0 for none), added before the clamp.
+fn tab_width(title: f32, close: bool, lead: f32) -> f32 {
+    (chrome_width(close) + title.ceil() + lead).clamp(MIN_WIDTH, MAX_WIDTH)
+}
+
+/// The leading room of a marked tab, which the tab's width gains.
+const MARK_ROOM: f32 = menu::MARK + MARK_GAP;
+
+/// The mark of the tab `key`: the first entry for it.
+fn mark_of<'m>(marks: &'m [(TabKey, MenuMark<'m>)], key: TabKey) -> Option<&'m MenuMark<'m>> {
+    marks.iter().find(|(k, _)| *k == key).map(|(_, m)| m)
 }
 
 /// What a tab holds besides its title.
@@ -471,6 +506,9 @@ impl Ui<'_> {
     /// `key` it has the same ids and state as `tab_strip`, so an app may use either from frame to
     /// frame; with default extras it draws exactly what `tab_strip` does.
     ///
+    /// With [`TabStripExtras::marks`] a tab draws its leading mark after the attention dot and is
+    /// [`menu::MARK`] + [`MARK_GAP`] wider (the widths of a held gesture stay as they were frozen).
+    ///
     /// With [`TabStripExtras::new_menu`] set the strip shows the arrow, and this method drops its
     /// request: use [`Self::tab_strip_report`] then.
     pub fn tab_strip_with(
@@ -489,7 +527,9 @@ impl Ui<'_> {
     /// set the "+" is a joined split button ([`NEW_ARROW`] wider, the arrow a second tab stop after
     /// the "+"): a click on the "+" is `TabEvent::New` and `new_clicked`, an activation of the
     /// arrow is `new_menu`, the arrow's rect, and the app opens its menu there (the strip opens
-    /// none). Without it the button is the plain "+" and the same ids and state as always.
+    /// none). Without it the button is the plain "+" and the same ids and state as always. A
+    /// secondary click or the show-menu action on the "+" or the arrow is `new_context`, the whole
+    /// button's rect, and the app opens its own menu there (D292).
     pub fn tab_strip_report(
         &mut self,
         key: impl Hash,
@@ -527,6 +567,7 @@ impl Ui<'_> {
             response: TabStripResponse { events, context },
             new_clicked,
             new_menu,
+            new_context,
         } = out;
         let keys: Vec<TabKey> = tabs.iter().map(|t| t.key).collect();
         // A tab added, closed or moved under a gesture ends it. The machine sees only a count, and
@@ -556,10 +597,10 @@ impl Ui<'_> {
                 }
             })
             .collect();
-        let widths = st
-            .frozen
-            .as_ref()
-            .map_or_else(|| self.measured_widths(tabs), |f| f.widths.clone());
+        let widths = st.frozen.as_ref().map_or_else(
+            || self.measured_widths(tabs, extras.marks),
+            |f| f.widths.clone(),
+        );
         let (xs, extent) = slots(&widths);
 
         // The new-tab button follows the last tab and stops at the right end when the tabs
@@ -598,6 +639,7 @@ impl Ui<'_> {
             tabs,
             opts,
             attention: extras.attention,
+            marks: extras.marks,
             keys: &keys,
             items: &items,
             widths: &widths,
@@ -642,6 +684,21 @@ impl Ui<'_> {
             *new_clicked = true;
         }
         *new_menu = new.menu;
+        let arrow_hit = new.arrow.as_ref().is_some_and(|a| a.secondary_clicked);
+        if new.main.secondary_clicked || arrow_hit {
+            let whole = new.arrow_rect.map_or(new.main_rect, |a| {
+                let (l, r) = (
+                    new.main_rect.x.min(a.x),
+                    new.main_rect.right().max(a.right()),
+                );
+                let (t, b) = (
+                    new.main_rect.y.min(a.y),
+                    new.main_rect.bottom().max(a.bottom()),
+                );
+                Rect::new(l, t, r - l, b - t)
+            });
+            *new_context = Some(whole);
+        }
 
         // No tooltip under a gesture: the pointer crosses the other tabs and rests on them. The
         // pressed tab keeps its call, which is what hides its tooltip until the pointer leaves.
@@ -696,12 +753,17 @@ impl Ui<'_> {
     }
 
     /// Every tab's width from its measured title.
-    fn measured_widths(&mut self, tabs: &[Tab<'_>]) -> Vec<f64> {
+    fn measured_widths(&mut self, tabs: &[Tab<'_>], marks: &[(TabKey, MenuMark<'_>)]) -> Vec<f64> {
         tabs.iter()
             .map(|tab| {
                 let spec = title_spec(self, tab.title, false, false);
                 let title = self.painter().measure(&spec).0;
-                f64::from(tab_width(title, tab.closable))
+                let lead = if mark_of(marks, tab.key).is_some() {
+                    MARK_ROOM
+                } else {
+                    0.0
+                };
+                f64::from(tab_width(title, tab.closable, lead))
             })
             .collect()
     }
@@ -898,6 +960,7 @@ impl Ui<'_> {
                 lifted: lifted == Some(i),
                 active: f.active == Some(i),
                 cue,
+                mark: mark_of(f.marks, key),
             };
             self.paint_tab(&f.tabs[i], &f.items[i], rect, &looks);
         }
@@ -972,6 +1035,11 @@ impl Ui<'_> {
                 t.attention(),
             );
             x += CUE_DOT + CUE_GAP;
+        }
+        if let Some(mark) = look.mark {
+            let centre = (x + menu::MARK / 2.0, rect.y + rect.h / 2.0);
+            menu::paint_mark(p, mark, centre, false);
+            x += MARK_ROOM;
         }
         // The column is reserved whether or not the button shows, so the title never re-elides.
         let room = rect.right()
@@ -1078,6 +1146,8 @@ struct StripFrame<'f> {
     opts: &'f TabStripOptions<'f>,
     /// The keys the app marked for attention.
     attention: &'f [TabKey],
+    /// The tabs' leading marks.
+    marks: &'f [(TabKey, MenuMark<'f>)],
     keys: &'f [TabKey],
     items: &'f [Item],
     widths: &'f [f64],
@@ -1106,6 +1176,8 @@ struct TabLooks<'r> {
     active: bool,
     /// The attention dot's scale, when the tab draws the cue.
     cue: Option<f32>,
+    /// The tab's leading mark.
+    mark: Option<&'r MenuMark<'r>>,
 }
 
 fn title_spec(ui: &Ui<'_>, title: &str, active: bool, cued: bool) -> Spec {

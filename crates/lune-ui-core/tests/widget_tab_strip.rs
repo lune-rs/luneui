@@ -18,11 +18,12 @@ use lune_ui_core::testing::{FakeText, UiHarness};
 use lune_ui_core::text::{Spec, Style, TextSystem, elide};
 use lune_ui_core::theme::DARK;
 use lune_ui_core::ui::{Sense, Ui, WidgetId};
+use lune_ui_core::widgets::menu::{MARK, MenuMark};
 use lune_ui_core::widgets::progress::breath_opacity;
 use lune_ui_core::widgets::shine;
 use lune_ui_core::widgets::tab_strip::{
     BRUSH, BusyCue, CONTENT_SWAP, CUE_DOT, CUE_GAP, CUE_POP, CUE_POP_SCALE, FOCUS, GAP, HOVER,
-    MAX_WIDTH, MIN_WIDTH, SLIDE as NOTCH_SLIDE, Tab, TabEvent, TabKey, TabStripExtras,
+    MARK_GAP, MAX_WIDTH, MIN_WIDTH, SLIDE as NOTCH_SLIDE, Tab, TabEvent, TabKey, TabStripExtras,
     TabStripOptions, TabStripReport, TabStripResponse,
 };
 use lune_ui_core::widgets::tone::Tone;
@@ -2918,5 +2919,302 @@ fn a_disabled_strip_with_the_arrow_reports_nothing_and_marks_both_buttons() {
     let (x, y) = centre(arrow.bounds);
     h.input.pointer_to(x, y).click(PRIMARY);
     let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r, TabStripReport::default());
+}
+
+// The tabs' leading marks (`TabStripExtras::marks`) and the "+" context report (D452).
+
+const RED: [u8; 4] = [200, 30, 30, 255];
+const BLUE: [u8; 4] = [30, 30, 200, 255];
+
+/// Two tabs of a 110 px title, so neither width is at a clamp: `t0` active.
+fn mark_app() -> App {
+    App::new(&[&chars(20), &chars(21)], Some(0))
+}
+
+/// One frame of `app` with `extras`, at 0 ms.
+fn marked(app: &mut App, extras: &TabStripExtras<'_>) -> (Scene, TabStripReport, FrameOutput) {
+    let mut h = UiHarness::new(WIN);
+    h.at_ms(0);
+    report_run(&mut h, app, extras)
+}
+
+/// The fills of `color` in the first layer: physical rects at scale 1.
+fn fills_of(scene: &Scene, color: [u8; 4]) -> Vec<[f32; 4]> {
+    let want = premul(color);
+    scene.layers[0]
+        .geometry
+        .under
+        .iter()
+        .filter(|s| s.color == want)
+        .map(|s| s.rect)
+        .collect()
+}
+
+#[test]
+fn no_marks_and_a_mark_for_no_tab_draw_what_no_extras_do() {
+    let mut plain = mark_app();
+    let (scene, _, out) = marked(&mut plain, &TabStripExtras::new());
+    let mut app = mark_app();
+    let (s, _, o) = marked(&mut app, &TabStripExtras::new().with_marks(&[]));
+    assert_eq!(scene, s, "empty marks: scene");
+    assert_eq!(out.tree, o.tree, "empty marks: nodes");
+    let stray = [(TabKey(99), MenuMark::swatch(RED))];
+    let mut app = mark_app();
+    let (s, _, o) = marked(&mut app, &TabStripExtras::new().with_marks(&stray));
+    assert_eq!(scene, s, "a key that names no tab: scene");
+    assert_eq!(out.tree, o.tree, "a key that names no tab: nodes");
+    // The strip through `tab_strip` records the same scene.
+    let app = mark_app();
+    let mut h = UiHarness::new(WIN);
+    h.at_ms(0);
+    let (via, _) = h.frame(|ui| {
+        draw_response(ui, &app);
+    });
+    assert_eq!(scene, via);
+}
+
+#[test]
+fn a_marked_tab_is_mark_plus_gap_wider_and_the_others_are_not() {
+    let mut app = mark_app();
+    let (_, _, plain) = marked(&mut app, &TabStripExtras::new());
+    let before = slots(&plain.tree);
+    let marks = [(TabKey(1), MenuMark::swatch(RED))];
+    let mut app = mark_app();
+    let (_, _, out) = marked(&mut app, &TabStripExtras::new().with_marks(&marks));
+    let after = slots(&out.tree);
+    assert_eq!(MARK_GAP, 6.0);
+    assert_eq!(after[0], before[0], "the unmarked tab is as before");
+    assert_eq!(after[1].1, before[1].1, "the slot starts where it did");
+    assert_eq!(after[1].2, before[1].2 + MARK + MARK_GAP);
+    let new = new_bounds(&out.tree);
+    assert_eq!(new.x, after[1].1 + after[1].2 + 6.0, "the button follows");
+}
+
+#[test]
+fn the_mark_is_a_16_px_square_at_the_left_padding_and_the_title_starts_after_it() {
+    let marks = [(TabKey(1), MenuMark::swatch(RED))];
+    let mut app = mark_app();
+    let (scene, _, out) = marked(&mut app, &TabStripExtras::new().with_marks(&marks));
+    let tab = tab_node(&out.tree, &chars(21)).bounds;
+    let squares = fills_of(&scene, RED);
+    assert_eq!(squares.len(), 1, "{squares:?}");
+    let [x, y, w, h] = squares[0];
+    assert_eq!((w, h), (MARK, MARK));
+    assert_eq!(x, tab.x + 10.0, "at the left padding");
+    assert_eq!(y + h / 2.0, tab.y + tab.h / 2.0, "centred");
+    let title = title_items(&scene, &chars(21), DARK.fg_muted);
+    assert_eq!(title.len(), 1);
+    assert_eq!(title[0].x, tab.x + 10.0 + MARK + MARK_GAP);
+    // The unmarked tab's title starts at its padding.
+    let other = tab_node(&out.tree, &chars(20)).bounds;
+    assert_eq!(
+        title_items(&scene, &chars(20), DARK.fg_primary)[0].x,
+        other.x + 10.0
+    );
+}
+
+#[test]
+fn a_marked_tab_keeps_its_node_and_the_first_entry_for_a_key_wins() {
+    let mut app = mark_app();
+    let (_, _, plain) = marked(&mut app, &TabStripExtras::new());
+    let marks = [
+        (TabKey(1), MenuMark::swatch(RED).with_letter("P")),
+        (TabKey(1), MenuMark::swatch(BLUE)),
+    ];
+    let mut app = mark_app();
+    let (scene, _, out) = marked(&mut app, &TabStripExtras::new().with_marks(&marks));
+    let (a, b) = (
+        tab_node(&plain.tree, &chars(21)),
+        tab_node(&out.tree, &chars(21)),
+    );
+    assert_eq!(
+        (a.role, &a.name, &a.description),
+        (b.role, &b.name, &b.description)
+    );
+    assert_eq!(fills_of(&scene, RED).len(), 1, "the first entry is drawn");
+    assert!(fills_of(&scene, BLUE).is_empty(), "the second is not");
+}
+
+#[test]
+fn an_empty_mark_draws_a_dashed_outline_and_a_mark_on_a_cued_tab_follows_the_dot() {
+    let marks = [
+        (TabKey(1), MenuMark::empty()),
+        (TabKey(2), MenuMark::swatch(RED)),
+    ];
+    let mut app = App::of(3, Some(0));
+    app.cued = vec![2];
+    let cued: Vec<TabKey> = vec![TabKey(2)];
+    let extras = TabStripExtras::new()
+        .with_attention(&cued)
+        .with_marks(&marks);
+    let (scene, _, out) = marked(&mut app, &extras);
+    let t1 = tab_node(&out.tree, "t1").bounds;
+    let t2 = tab_node(&out.tree, "t2").bounds;
+    assert!(fills_of(&scene, DARK.menu_text_quaternary).is_empty());
+    let dashed = scene.layers[0]
+        .geometry
+        .strokes
+        .iter()
+        .any(|v| v.color == premul(DARK.menu_text_quaternary));
+    assert!(
+        dashed,
+        "the empty mark is a dashed outline in the quiet colour"
+    );
+    assert!(t1.w >= MIN_WIDTH);
+    let dot = dots(&scene);
+    assert_eq!(dot.len(), 1);
+    assert_eq!(dot[0][0], t2.x + 10.0, "the dot first");
+    let sq = fills_of(&scene, RED);
+    assert_eq!(sq[0][0], t2.x + 10.0 + CUE_DOT + CUE_GAP, "then the mark");
+    let title = title_items(&scene, "t2", DARK.fg_bright);
+    assert_eq!(
+        title[0].x,
+        t2.x + 10.0 + CUE_DOT + CUE_GAP + MARK + MARK_GAP,
+        "then the title"
+    );
+}
+
+#[test]
+fn a_marked_title_elides_exactly_as_an_unmarked_one() {
+    let wide = "x".repeat(100);
+    let marks = [(TabKey(1), MenuMark::swatch(RED))];
+    let mut plain = App::new(&["a", &wide], Some(0));
+    let (sp, _, op) = marked(&mut plain, &TabStripExtras::new());
+    let mut app = App::new(&["a", &wide], Some(0));
+    let (sm, _, om) = marked(&mut app, &TabStripExtras::new().with_marks(&marks));
+    assert_eq!(
+        slots(&op.tree),
+        slots(&om.tree),
+        "270 is the clamp either way"
+    );
+    // The marked title has 22 px less room, the width's clamp taking the gain back.
+    let cut = |room: f32| {
+        let spec = Spec::plain(&wide, Style::ui(DARK.font_s, DARK.fg_muted));
+        elide(&mut FakeText, &spec, 1.0, room)
+    };
+    let has = |scene: &Scene, spec: &Spec| {
+        scene.layers[0]
+            .texts
+            .iter()
+            .any(|t| t.key.0 == spec.cache_key(1.0))
+    };
+    assert!(has(&sp, &cut(224.0)));
+    assert!(has(&sm, &cut(224.0 - MARK - MARK_GAP)));
+}
+
+#[test]
+fn a_mark_on_the_dragged_tab_and_on_the_active_tab_is_drawn() {
+    let marks = [
+        (TabKey(0), MenuMark::swatch(RED)),
+        (TabKey(1), MenuMark::swatch(BLUE)),
+    ];
+    let extras = TabStripExtras::new().with_marks(&marks);
+    let mut app = mark_app();
+    let mut h = UiHarness::new(WIN);
+    h.at_ms(0);
+    let (_, _, out) = report_run(&mut h, &mut app, &extras);
+    let t1 = tab_node(&out.tree, &chars(21)).bounds;
+    let (x, y) = (t1.x + t1.w / 2.0, t1.y + t1.h / 2.0);
+    h.input.pointer_to(x, y);
+    report_run(&mut h, &mut app, &extras);
+    h.input.press(PRIMARY);
+    report_run(&mut h, &mut app, &extras);
+    h.input.pointer_to(x - 30.0, y);
+    h.at_ms(16);
+    let (scene, _, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(fills_of(&scene, BLUE).len(), 1, "the dragged tab's mark");
+    assert_eq!(fills_of(&scene, RED).len(), 1, "the active tab's mark");
+}
+
+/// A frame that starts the secondary click on `at`.
+fn secondary_on(
+    h: &mut UiHarness,
+    app: &mut App,
+    extras: &TabStripExtras<'_>,
+    at: (f32, f32),
+) -> TabStripReport {
+    h.input.pointer_to(at.0, at.1);
+    report_run(h, app, extras);
+    h.input.click(PointerButton::Secondary);
+    report_run(h, app, extras).1
+}
+
+#[test]
+fn a_secondary_click_on_the_plus_reports_the_whole_button() {
+    let mut app = App::of(2, Some(0));
+    let extras = TabStripExtras::new();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let plus = named(&tree, "New tab");
+    let r = secondary_on(&mut h, &mut app, &extras, centre(plus.bounds));
+    assert_eq!(r.new_context, Some(plus.bounds));
+    assert!(r.response.events.is_empty(), "no TabEvent");
+    assert!(!r.new_clicked);
+    assert_eq!(r.new_menu, None);
+    assert_eq!(r.response.context, None);
+    let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r.new_context, None, "once");
+}
+
+#[test]
+fn a_secondary_click_on_the_plus_or_the_arrow_reports_both_parts_with_the_arrow_on() {
+    let mut app = App::of(2, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let (plus, arrow) = (named(&tree, "New tab"), named(&tree, ARROW_NAME));
+    let whole = Rect::new(
+        plus.bounds.x,
+        plus.bounds.y,
+        arrow.bounds.right() - plus.bounds.x,
+        plus.bounds.h,
+    );
+    for part in [&plus, &arrow] {
+        let r = secondary_on(&mut h, &mut app, &extras, centre(part.bounds));
+        assert_eq!(r.new_context, Some(whole), "{}", part.name);
+        assert!(r.response.events.is_empty());
+        assert!(!r.new_clicked);
+        assert_eq!(r.new_menu, None, "no arrow request");
+        let tree = report_run(&mut h, &mut app, &extras).2.tree;
+        assert!(nodes(&tree, Role::Menu).is_empty(), "no menu node");
+    }
+}
+
+#[test]
+fn the_show_menu_action_on_the_plus_or_the_arrow_reports_the_button() {
+    let mut app = App::of(2, Some(0));
+    let extras = with_arrow();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let (plus, arrow) = (named(&tree, "New tab"), named(&tree, ARROW_NAME));
+    for part in [&plus, &arrow] {
+        act(&mut h, part.id, Action::ShowMenu);
+        let (_, r, _) = report_run(&mut h, &mut app, &extras);
+        assert!(r.new_context.is_some(), "{}", part.name);
+        assert!(r.response.events.is_empty() && !r.new_clicked && r.new_menu.is_none());
+    }
+}
+
+#[test]
+fn a_left_click_on_the_plus_gives_no_new_context_and_a_disabled_strip_gives_none() {
+    let mut app = App::of(2, Some(0));
+    let extras = TabStripExtras::new();
+    let mut h = arrow_bench(&mut app, &extras);
+    let tree = report_run(&mut h, &mut app, &extras).2.tree;
+    let plus = named(&tree, "New tab");
+    let (x, y) = centre(plus.bounds);
+    h.input.pointer_to(x, y);
+    report_run(&mut h, &mut app, &extras);
+    h.input.click(PRIMARY);
+    let (_, r, _) = report_run(&mut h, &mut app, &extras);
+    assert_eq!(r.response.events, vec![TabEvent::New]);
+    assert_eq!(r.new_context, None);
+
+    let mut app = App::of(2, Some(0));
+    app.enabled = false;
+    let mut h = arrow_bench(&mut app, &extras);
+    let r = secondary_on(&mut h, &mut app, &extras, (x, y));
+    assert_eq!(r.new_context, None);
     assert_eq!(r, TabStripReport::default());
 }

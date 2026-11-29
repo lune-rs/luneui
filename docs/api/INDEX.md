@@ -12,7 +12,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 
 ### `lune-ui-core` (`lune_ui_core`)
 
-107 modules, 1207 items. Left out and counted: 3823 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5507 items of the omitted impls, 1465 items of the trait impls shown as one line, 2562 synthetic impls.
+107 modules, 1208 items. Left out and counted: 3823 blanket impls, 2 intra-doc links left unlinked (private or unresolvable target), 5507 items of the omitted impls, 1465 items of the trait impls shown as one line, 2562 synthetic impls.
 
 | Module | Items |
 | --- | --- |
@@ -110,7 +110,7 @@ Each crate has a page per module (`<crate>/<module path>.md`; the root is `index
 | [`lune_ui_core::widgets::steps`](lune-ui-core/widgets/steps.md) | 10 |
 | [`lune_ui_core::widgets::swipe_actions`](lune-ui-core/widgets/swipe_actions.md) | 4 |
 | [`lune_ui_core::widgets::tab_bar`](lune-ui-core/widgets/tab_bar.md) | 3 |
-| [`lune_ui_core::widgets::tab_strip`](lune-ui-core/widgets/tab_strip.md) | 31 |
+| [`lune_ui_core::widgets::tab_strip`](lune-ui-core/widgets/tab_strip.md) | 32 |
 | [`lune_ui_core::widgets::table`](lune-ui-core/widgets/table.md) | 18 |
 | [`lune_ui_core::widgets::text_area`](lune-ui-core/widgets/text_area.md) | 1 |
 | [`lune_ui_core::widgets::text_lines`](lune-ui-core/widgets/text_lines.md) | 3 |
@@ -836,6 +836,7 @@ Every top-level item of the four owning crates, by name.
 - [`MARGIN_BOTTOM`](lune-ui-core/widgets/sidebar.md#constant.MARGIN_BOTTOM) - constant, `lune_ui_core::widgets::sidebar`
 - [`MARK`](lune-ui-core/widgets/menu.md#constant.MARK) - constant, `lune_ui_core::widgets::menu`
 - [`MARK_DROP`](lune-ui-core/widgets/tree_view.md#constant.MARK_DROP) - constant, `lune_ui_core::widgets::tree_view`
+- [`MARK_GAP`](lune-ui-core/widgets/tab_strip.md#constant.MARK_GAP) - constant, `lune_ui_core::widgets::tab_strip`
 - [`MARK_HOVER`](lune-ui-core/widgets/tree_view.md#constant.MARK_HOVER) - constant, `lune_ui_core::widgets::tree_view`
 - [`MARK_RADIUS`](lune-ui-core/widgets/menu.md#constant.MARK_RADIUS) - constant, `lune_ui_core::widgets::menu`
 - [`MARK_W`](lune-ui-core/widgets/verdict_row.md#constant.MARK_W) - constant, `lune_ui_core::widgets::verdict_row`
