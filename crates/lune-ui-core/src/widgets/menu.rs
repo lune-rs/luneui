@@ -548,7 +548,7 @@ fn rounded_points(r: Rect, radius: f32) -> Vec<[f32; 2]> {
 
 /// Draws an item's leading `mark` centred on `centre`: a [`MARK`] square with its letter, filled,
 /// or (no fill, or the item disabled) a dashed outline, the letter in a quiet colour.
-fn paint_mark<H: Copy + PartialEq>(
+pub(crate) fn paint_mark<H: Copy + PartialEq>(
     p: &mut Painter<'_, H>,
     mark: &MenuMark<'_>,
     centre: (f32, f32),

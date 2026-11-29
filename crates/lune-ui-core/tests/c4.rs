@@ -4362,6 +4362,15 @@ mod m10 {
             },
         ];
         // The second tab asks for attention: its dot is in `attention()`, which the theme sets.
+        // The first carries a swatch mark (the app's colour) and the second an empty one, whose
+        // dashed outline and letter are the menu's quiet text colours.
+        let marks = [
+            (
+                TabKey(1),
+                MenuMark::swatch([90, 160, 250, 255]).with_letter("A"),
+            ),
+            (TabKey(2), MenuMark::empty().with_letter("B")),
+        ];
         ui.tab_strip_with(
             "strip",
             Rect::new(300.0, 170.0, 400.0, 32.0),
@@ -4375,7 +4384,9 @@ mod m10 {
                 name: "Documents",
                 header_tint: None,
             },
-            &TabStripExtras::new().with_attention(&[TabKey(2)]),
+            &TabStripExtras::new()
+                .with_attention(&[TabKey(2)])
+                .with_marks(&marks),
         );
         // The same strip with the new-tab arrow, its menu open: the chevron and the open arrow's
         // fill come from the theme.
