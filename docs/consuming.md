@@ -1,8 +1,13 @@
 # Consuming the toolkit
 
-How an app takes luneui-rs in before a remote exists: a vendored snapshot, written by
-`scripts/export-snapshot.sh` from a git revision (DECISIONS D13, roadmap D16). Once a remote exists
-the app switches to a git dependency on the same crates and the `vendor/` directory goes.
+How an app takes luneui in. The usual way is a git dependency on the `lune-ui` facade:
+
+```toml
+lune-ui = { git = "https://github.com/lune-rs/luneui" }
+```
+
+The other is a vendored snapshot in `vendor/`, written by `scripts/export-snapshot.sh` from a git
+revision.
 
 ## What the snapshot holds
 

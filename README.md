@@ -2,7 +2,7 @@
   <a href="https://github.com/lune-rs">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lune-rs/.github/main/profile/assets/luneui-dark.svg">
-      <img alt="luneui-rs: native glass UI toolkit" src="https://raw.githubusercontent.com/lune-rs/.github/main/profile/assets/luneui-light.svg" width="560">
+      <img alt="luneui: native glass UI toolkit" src="https://raw.githubusercontent.com/lune-rs/.github/main/profile/assets/luneui-light.svg" width="560">
     </picture>
   </a>
 </p>
@@ -25,7 +25,7 @@
   <img alt="Status" src="https://img.shields.io/badge/status-in%20development-c9a227?style=flat-square">
 </p>
 
-**luneui-rs** is a native Rust UI toolkit for glass-style apps on the desktop, on phones and in a browser: an
+**luneui** is a native Rust UI toolkit for glass-style apps on the desktop, on phones and in a browser: an
 immediate-mode painter on [wgpu](https://wgpu.rs), over 110 catalogued components, OS glass
 materials, touch and gestures, window helpers and theme tokens. **No web engine and no CSS**:
 styles are Rust values.
@@ -161,7 +161,7 @@ Depend on the facade by git:
 
 ```toml
 [dependencies]
-lune-ui = { git = "https://github.com/lune-rs/luneui-rs" }   # optional feature: accesskit
+lune-ui = { git = "https://github.com/lune-rs/luneui" }   # optional feature: accesskit
 ```
 
 or vendor a snapshot (`scripts/export-snapshot.sh`). `docs/consuming.md` covers both, along with
@@ -183,24 +183,21 @@ scripts/pixel-gate.sh                                   # render every scene bef
 scripts/check-targets.sh                                # clippy for Windows, macOS, iOS, Android; Linux in Docker
 ```
 
-`CLAUDE.md` has the full gate line run before every commit, and the rules behind it.
+`.github/workflows/` has what CI runs on every change.
 
 <details>
 <summary><b>🤖 For LLMs and coding agents</b></summary>
 
 Read these in this order, and only as far as the task needs:
 
-1. `CLAUDE.md` (`AGENTS.md` points to it): commands, the gate, architecture rules, and the hard rules
-   that the boundary script and lints enforce.
-2. `docs/STATE.md`: what is being worked on now, what's next, and the known limits.
-3. `docs/DECISIONS-INDEX.md`, then `docs/DECISIONS.md`: every decision with its reason and what was
-   rejected. Don't re-open one unless the user asks.
-4. `docs/architecture.md`: the module map, seams, draw order, multi-window model and pixel gates.
-5. `docs/components/INDEX.md` (generated): every component, with one file each under
+1. `docs/DECISIONS-INDEX.md`: a one-line summary of every decision. The full decision log is not part of
+   this repository.
+2. `docs/architecture.md`: the module map, seams, draw order, multi-window model and pixel gates.
+3. `docs/components/INDEX.md` (generated): every component, with one file each under
    `docs/components/<area>/<id>.md` giving its API, look values with their sources, states, tests
    and what is unverified.
-6. `docs/consuming.md`: how an app takes the toolkit in, plus the migration maps of API changes.
-7. `apps/starter/src/screen.rs`: the smallest app on the toolkit, a 60-line screen to copy;
+4. `docs/consuming.md`: how an app takes the toolkit in, plus the migration maps of API changes.
+5. `apps/starter/src/screen.rs`: the smallest app on the toolkit, a 60-line screen to copy;
    `docs/design-recipes.md` and `docs/screen-review.md` then say how to build and judge a bigger one.
 
 Rules that catch newcomers:
@@ -209,7 +206,7 @@ Rules that catch newcomers:
 - A widget takes every colour from `ui.theme()`, never a literal.
 - `unsafe` is allowed only in `lune-ui-platform` under `src/platform/` or `src/material/`.
 - A change to a component's drawing passes the pixel gate. An intended look change names its scenes
-  with `--allow` and adds a DECISIONS row.
+  with `--allow` and records the decision.
 - New behaviour goes in a new module or a `Theme` value, not in a patch to an app-specific path.
 
 </details>
